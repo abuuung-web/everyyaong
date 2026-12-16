@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { addComment, deleteComment, fetchComments, saveMyName } from "@/lib/api";
 import { timeAgo, type Comment } from "@/lib/data";
+import { field, Icon, pill } from "./ui";
 
 type Props = {
   postId: string;
@@ -64,40 +65,40 @@ export default function CommentPanel({ postId, count, loggedIn, isAdmin, author,
   }
 
   return (
-    <div>
-      {comments?.length === 0 && <p className="p-4 text-sub">아직 댓글이 없어요. 첫 댓글을 남겨 보세요.</p>}
-      <ul>
+    <div className="flex min-h-[300px] flex-col">
+      {comments?.length === 0 && <p className="px-5 pt-1 text-sub">아직 댓글이 없어요. 첫 댓글을 남겨 보세요.</p>}
+      <ul className="flex-1">
         {comments?.map((c) => (
-          <li key={c.id} className="flex items-start justify-between gap-3 border-b border-line px-4 py-3">
+          <li key={c.id} className="flex items-start justify-between gap-3 px-5 py-2.5">
             <div className="min-w-0">
-              <p className="text-sm"><span className="font-semibold">{c.author}</span> <time className="pl-1 text-sub">{timeAgo(c.createdAt)}</time></p>
-              <p className="whitespace-pre-line break-words leading-relaxed">{c.body}</p>
-              {c.hidden && <p className="mt-1 rounded-xl bg-[#fff1cf] p-3 text-sm text-[#7a4b00]">신고가 여러 번 들어와 다른 사람에게는 보이지 않아요. 관리자가 확인하고 있어요.</p>}
+              <p className="text-sm"><span className="font-bold">{c.author}</span> <time className="pl-1 text-sub">{timeAgo(c.createdAt)}</time></p>
+              <p className="whitespace-pre-line mt-1 break-words leading-normal">{c.body}</p>
+              {c.hidden && <p className="mt-2 rounded-[20px] bg-rose p-4 text-sm">신고가 여러 번 들어와 다른 사람에게는 보이지 않아요. 관리자가 확인하고 있어요.</p>}
             </div>
             <div className="flex shrink-0">
               {!c.mine && <button onClick={() => onReport(c.id)} className="min-h-11 px-2 text-sm text-sub">신고</button>}
-              {(c.mine || isAdmin) && <button onClick={() => remove(c)} className="min-h-11 px-2 text-sm text-[#a02b1c]">지우기</button>}
+              {(c.mine || isAdmin) && <button onClick={() => remove(c)} className="min-h-11 px-2 text-sm text-danger">지우기</button>}
             </div>
           </li>
         ))}
       </ul>
-      {error && <p role="alert" className="px-4 pt-3 text-sm text-[#a02b1c]">{error}</p>}
-      <div className="sticky bottom-0 bg-white p-4">
+      {error && <p role="alert" className="px-5 pt-3 text-sm text-danger">{error}</p>}
+      <div className="sticky bottom-0 mt-auto bg-paper px-5 pb-5 pt-3">
         {loggedIn ? (
           <form onSubmit={send} className="space-y-2">
             {!named && (
               <label className="block">
                 <span className="mb-1 block text-sm text-sub">댓글에 표시할 이름을 정해 주세요. 실명 대신 별명을 추천해요.</span>
-                <input value={author} onChange={(e) => onAuthor(e.target.value)} maxLength={12} placeholder="예: 공대집사" className="h-12 w-full rounded-xl bg-mist px-4 text-base" />
+                <input value={author} onChange={(e) => onAuthor(e.target.value)} maxLength={12} placeholder="예: 공대집사" className={field} />
               </label>
             )}
             <div className="flex gap-2">
-              <input value={body} onChange={(e) => setBody(e.target.value)} maxLength={200} placeholder="댓글 쓰기" aria-label="댓글" className="h-12 min-w-0 flex-1 rounded-xl bg-mist px-4 text-base" />
-              <button disabled={!body.trim() || !author.trim() || sending} className="h-12 shrink-0 rounded-xl bg-forest px-5 font-semibold text-white disabled:bg-line disabled:text-sub">남기기</button>
+              <input value={body} onChange={(e) => setBody(e.target.value)} maxLength={200} placeholder={named && author ? `${author} 이름으로 댓글 쓰기` : "댓글 쓰기"} aria-label="댓글" className={field} />
+              <button disabled={!body.trim() || !author.trim() || sending} aria-label="댓글 남기기" className="flex size-[52px] shrink-0 items-center justify-center rounded-full bg-core disabled:bg-sand disabled:text-sub"><Icon name="send" /></button>
             </div>
           </form>
         ) : (
-          <button onClick={onLogin} className="h-12 w-full rounded-xl bg-mist font-semibold text-forest">로그인하고 댓글 달기</button>
+          <button onClick={onLogin} className={`${pill()} min-h-[52px] w-full`}>로그인하고 댓글 달기</button>
         )}
       </div>
     </div>

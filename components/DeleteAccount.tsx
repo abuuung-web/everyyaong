@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { danger } from "./ui";
 
 export default function DeleteAccount() {
   const [message, setMessage] = useState("");
@@ -20,7 +21,7 @@ export default function DeleteAccount() {
 
   return (
     <div>
-      <button onClick={run} disabled={busy} className="min-h-12 rounded-xl border border-[#a02b1c] px-5 font-semibold text-[#a02b1c] disabled:opacity-50">
+      <button onClick={run} disabled={busy} className={`${danger} disabled:opacity-50`}>
         {busy ? "지우는 중…" : "회원 탈퇴"}
       </button>
       <p role="status" className="mt-3">{message}</p>

@@ -6,6 +6,7 @@ import { resize } from "@/lib/resize";
 import { searchBuildings } from "@/lib/searchBuildings";
 import { captionTags, mergeTags, parseTags } from "@/lib/tags";
 import TagInput from "./TagInput";
+import { CatFace, field, Icon, pill, primary, quiet } from "./ui";
 
 const MAX_PHOTOS = 5;
 
@@ -22,8 +23,6 @@ export type UploadDraft = {
   tagText: string;
 };
 export const EMPTY_DRAFT: UploadDraft = { photos: [], fed: false, catName: "", caption: "", tags: [], tagText: "" };
-
-const chip = (on: boolean) => `min-h-11 rounded-full px-4 ${on ? "bg-forest font-semibold text-white" : "bg-mist"}`;
 
 type Props = {
   coats: string[];
@@ -99,41 +98,43 @@ export default function UploadForm({ coats, popularTags, draft, onDraft, onReset
   const found = query.trim() ? searchBuildings(query) : [];
 
   return (
-    <form onSubmit={submit} className="space-y-7 p-4">
+    <form onSubmit={submit} className="space-y-7 px-5 pt-1">
       {restored && (
-        <div className="flex items-center justify-between rounded-xl bg-mist pl-4 text-sm">
+        <div className="flex items-center justify-between rounded-full bg-sand pl-5 text-sm">
           <p className="py-3">쓰던 내용을 그대로 두었어요.</p>
-          <button type="button" onClick={() => { onReset(); setRestored(false); }} className="min-h-11 shrink-0 px-4 font-semibold text-forest">새로 쓰기</button>
+          <button type="button" onClick={() => { onReset(); setRestored(false); }} className="min-h-11 shrink-0 px-5 font-bold">새로 쓰기</button>
         </div>
       )}
       <div>
-        <div className="grid grid-cols-3 gap-2">
+        <div className="-mx-5 flex gap-2 overflow-x-auto px-5 [scrollbar-width:none]">
           {photos.map((photo, i) => (
-            <div key={photo.url} className={`relative overflow-hidden rounded-2xl bg-mist ${i ? "aspect-square" : "col-span-3 aspect-[4/3]"}`}>
+            <div key={photo.url} className={`relative h-32 shrink-0 overflow-hidden rounded-[22px] bg-sand ${i ? "w-24" : "w-40"}`}>
               <img src={photo.url} alt={`올릴 사진 ${i + 1}`} className="h-full w-full object-cover" />
-              {i === 0 && photos.length > 1 && <span className="absolute left-2 top-2 rounded-full bg-ink/65 px-3 py-1 text-sm text-white">대표 사진</span>}
-              <button type="button" aria-label={`사진 ${i + 1} 빼기`} onClick={() => onDraft({ photos: photos.filter((p) => p !== photo) })} className="absolute right-1 top-1 flex size-11 items-center justify-center">
-                <span aria-hidden className="flex size-8 items-center justify-center rounded-full bg-ink/65 text-xl leading-none text-white">×</span>
+              {i === 0 && photos.length > 1 && <span className="absolute bottom-2 left-2 rounded-full bg-paper px-2.5 py-0.5 text-[13px]">대표 사진</span>}
+              <button type="button" aria-label={`사진 ${i + 1} 빼기`} onClick={() => onDraft({ photos: photos.filter((p) => p !== photo) })} className="absolute right-0 top-0 flex size-11 items-center justify-center">
+                <span aria-hidden className="flex size-7 items-center justify-center rounded-full bg-paper"><Icon name="close" className="size-4" /></span>
               </button>
             </div>
           ))}
           {photos.length < MAX_PHOTOS && (
-            <label className={`relative flex cursor-pointer flex-col items-center justify-center overflow-hidden rounded-2xl bg-mist text-center focus-within:outline-3 focus-within:outline-cheese ${photos.length ? "aspect-square" : "col-span-3 aspect-[4/3]"}`}>
-              <span className="font-semibold text-forest">{photos.length ? "사진 더하기" : "사진 찍기 또는 고르기"}</span>
-              <span className="text-sm text-sub">{photos.length ? `${photos.length}/${MAX_PHOTOS}` : `${MAX_PHOTOS}장까지 한 번에 고를 수 있어요`}</span>
+            <label className={`relative flex h-32 cursor-pointer flex-col items-center justify-center gap-1 overflow-hidden rounded-[22px] border-[1.2px] border-ink text-center -outline-offset-4 focus-within:outline-[2.5px] focus-within:outline-ink ${photos.length ? "w-[88px] shrink-0" : "w-full"}`}>
+              <Icon name={photos.length ? "plus" : "camera"} className="size-6" />
+              <span className={photos.length ? "sr-only" : "font-bold"}>{photos.length ? "사진 더하기" : "사진 찍기 또는 고르기"}</span>
+              <span className="text-sm text-sub">{photos.length ? `${photos.length} / ${MAX_PHOTOS}` : `${MAX_PHOTOS}장까지 한 번에 고를 수 있어요`}</span>
               <input type="file" accept="image/*" multiple onChange={pickPhotos} className="absolute inset-0 cursor-pointer opacity-0" aria-label="고양이 사진" />
             </label>
           )}
         </div>
-        {photoError && <p role="alert" className="mt-2 text-sm text-[#a02b1c]">{photoError}</p>}
+        {photoError && <p role="alert" className="mt-2 text-sm text-danger">{photoError}</p>}
       </div>
 
       <fieldset>
-        <legend className="mb-2 font-semibold">어디서 만났나요?</legend>
+        <legend className="mb-2.5 font-bold">어디서 만났나요?</legend>
         {building ? (
-          <div className="flex min-h-12 items-center justify-between rounded-xl bg-mist pl-4">
-            <span>{building.name}</span>
-            <button type="button" onClick={() => { onDraft({ buildingId: undefined }); setPlaceNote(""); }} className="min-h-12 px-4 font-semibold text-forest">
+          <div className="flex min-h-[52px] items-center gap-2 rounded-full bg-sand pl-4">
+            <Icon name="pin" />
+            <span className="flex-1">{building.name}</span>
+            <button type="button" onClick={() => { onDraft({ buildingId: undefined }); setPlaceNote(""); }} className="min-h-[52px] px-5 text-sm text-sub">
               바꾸기
             </button>
           </div>
@@ -146,15 +147,15 @@ export default function UploadForm({ coats, popularTags, draft, onDraft, onReset
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="예: 공대 5호관, 중도"
                 aria-label="건물 이름"
-                className="h-12 min-w-0 flex-1 rounded-xl bg-mist px-4 text-base"
+                className={field}
               />
-              <button type="button" onClick={locate} className="h-12 shrink-0 rounded-xl border border-line px-4 font-semibold text-forest">
+              <button type="button" onClick={locate} className={`${quiet} min-h-[52px]`}>
                 내 위치
               </button>
             </div>
             <div className="max-h-72 overflow-y-auto">
               {found.map((b) => (
-                <button key={b.id} type="button" onClick={() => { onDraft({ buildingId: b.id }); setQuery(""); setPlaceNote(""); }} className="block min-h-12 w-full border-b border-line px-4 text-left">
+                <button key={b.id} type="button" onClick={() => { onDraft({ buildingId: b.id }); setQuery(""); setPlaceNote(""); }} className="block min-h-12 w-full border-b border-line px-5 text-left">
                   {b.name}
                 </button>
               ))}
@@ -166,51 +167,54 @@ export default function UploadForm({ coats, popularTags, draft, onDraft, onReset
       </fieldset>
 
       <fieldset>
-        <legend className="mb-2 font-semibold">어떻게 생겼나요?</legend>
-        <div className="flex flex-wrap gap-2">
+        <legend className="mb-2.5 font-bold">어떻게 생겼나요?</legend>
+        <div className="grid grid-cols-4 gap-[7px]">
           {coats.map((c) => (
-            <button key={c} type="button" aria-pressed={coat === c} onClick={() => onDraft({ coat: c })} className={chip(coat === c)}>{c}</button>
+            <button key={c} type="button" aria-pressed={coat === c} onClick={() => onDraft({ coat: c })} className={`flex min-h-20 flex-col items-center justify-center gap-0.5 rounded-[20px] border-2 py-1.5 text-[13px] leading-tight tracking-[-0.06em] ${coat === c ? "border-ink bg-lav font-medium" : "border-transparent bg-sand"}`}>
+              <CatFace coat={c} className="size-[46px]" />
+              {c}
+            </button>
           ))}
         </div>
       </fieldset>
 
       <fieldset>
-        <legend className="mb-2 font-semibold">상태는 어때 보였나요?</legend>
+        <legend className="mb-2.5 font-bold">상태는 어때 보였나요?</legend>
         <div className="flex flex-wrap gap-2">
           {HEALTH.map((h) => (
-            <button key={h} type="button" aria-pressed={health === h} onClick={() => onDraft({ health: h })} className={chip(health === h)}>{h}</button>
+            <button key={h} type="button" aria-pressed={health === h} onClick={() => onDraft({ health: h })} className={pill(health === h)}>{h}</button>
           ))}
         </div>
         <label className="mt-3 flex min-h-11 items-center gap-3">
-          <input type="checkbox" checked={fed} onChange={(e) => onDraft({ fed: e.target.checked })} className="size-5 accent-forest" />
+          <input type="checkbox" checked={fed} onChange={(e) => onDraft({ fed: e.target.checked })} className="size-5 accent-ink" />
           먹이를 줬어요
         </label>
       </fieldset>
 
       <div className="space-y-4">
         <label className="block">
-          <span className="mb-2 block font-semibold">고양이 이름 <span className="font-normal text-sub">(선택)</span></span>
-          <input value={catName} onChange={(e) => onDraft({ catName: e.target.value })} maxLength={20} placeholder="예: 박물관 고양이" className="h-12 w-full rounded-xl bg-mist px-4 text-base" />
+          <span className="mb-2.5 block font-bold">고양이 이름 <span className="font-normal text-sub">(선택)</span></span>
+          <input value={catName} onChange={(e) => onDraft({ catName: e.target.value })} maxLength={20} placeholder="예: 박물관 고양이" className={field} />
         </label>
         <label className="block">
-          <span className="mb-2 block font-semibold">한마디 <span className="font-normal text-sub">(선택)</span></span>
-          <textarea value={caption} onChange={(e) => onDraft({ caption: e.target.value })} maxLength={200} rows={3} className="w-full rounded-xl bg-mist p-4 text-base" />
+          <span className="mb-2.5 block font-bold">한마디 <span className="font-normal text-sub">(선택)</span></span>
+          <textarea value={caption} onChange={(e) => onDraft({ caption: e.target.value })} maxLength={200} rows={3} className="block w-full rounded-[26px] border-[1.2px] border-ink bg-transparent px-5 py-3.5 text-base" />
         </label>
         <div>
-          <p className="mb-2 font-semibold">태그 <span className="font-normal text-sub">(선택)</span></p>
+          <p className="mb-2.5 font-bold">태그 <span className="font-normal text-sub">(선택)</span></p>
           <TagInput tags={tags} text={tagText} popular={popularTags} onChange={onDraft} />
         </div>
         <label className="block">
-          <span className="mb-2 block font-semibold">내 이름 <span className="font-normal text-sub">(모두에게 보여요)</span></span>
-          <input value={author} onChange={(e) => onAuthor(e.target.value)} maxLength={12} placeholder="예: 공대집사" className="h-12 w-full rounded-xl bg-mist px-4 text-base" />
+          <span className="mb-2.5 block font-bold">내 이름 <span className="font-normal text-sub">(모두에게 보여요)</span></span>
+          <input value={author} onChange={(e) => onAuthor(e.target.value)} maxLength={12} placeholder="예: 공대집사" className={field} />
           <span className="mt-2 block text-sm text-sub">실명 대신 별명을 추천해요. 바꾸면 전에 올린 글에도 적용돼요.</span>
         </label>
       </div>
 
-      {sendError && <p role="alert" className="text-sm text-[#a02b1c]">{sendError}</p>}
-      <button disabled={!!todo || sending} className="min-h-14 w-full rounded-2xl bg-forest px-4 text-lg font-semibold text-white disabled:bg-line disabled:text-sub">
-        {todo ? todo : sending ? "올리는 중…" : "올리기"}
-      </button>
+      {sendError && <p role="alert" className="text-sm text-danger">{sendError}</p>}
+      <div className="sticky bottom-0 z-[1] -mx-5 bg-paper px-5 pb-5 pt-3">
+        <button disabled={!!todo || sending} className={primary}>{todo ? todo : sending ? "올리는 중…" : "올리기"}</button>
+      </div>
     </form>
   );
 }

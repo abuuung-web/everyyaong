@@ -25,9 +25,9 @@ https://github.com/abuuung-web/everyyaong 저장소를 받고(이미 있으면 �
 
 | 지도 | 사진 |
 |---|---|
-| <img src="docs/screen-map.jpg" alt="건물마다 고양이 사진이 놓인 캠퍼스 지도" width="280"> | <img src="docs/screen-photos.jpg" alt="고양이 사진과 한마디, 태그가 나오는 사진 목록" width="280"> |
+| <img src="docs/screen-map.jpg" alt="건물마다 고양이 얼굴이 놓인 캠퍼스 지도" width="280"> | <img src="docs/screen-photos.jpg" alt="박물관에서 만난 고양이의 실제 사진과 이름, 상태가 나오는 사진 목록" width="280"> |
 
-화면 속 고양이는 개발용 샘플 그림입니다.
+사진 속 고양이는 실제로 만난 고양이이고, 지도에 놓인 글에는 개발용 샘플이 섞여 있습니다.
 
 ## 실행 (개발자용)
 
@@ -109,7 +109,7 @@ docker exec supabase_db_everyyaong psql -U postgres -c "insert into public.admin
 - 외형 분류는 10종으로 시작합니다. 누구나 새 이름을 제안하고 좋아요를 누를 수 있고, 관리자가 승인하면 정식 분류가 됩니다. 목록은 DB의 `coats` 테이블에 있습니다.
 - 신고한 사람이 누구인지는 관리자 화면에도 나오지 않습니다. 관리자가 "문제 없음"으로 처리하면 그 전의 신고는 세지 않습니다.
 - 고양이별 프로필은 같은 고양이인지 가리기 어려워 나중으로 미뤘습니다.
-- 지도는 OpenStreetMap 기본 타일입니다. 이용자가 늘면 타일 제공 서비스를 바꿔야 합니다.
+- 지도 바탕은 OpenStreetMap의 길과 건물 모양을 `lib/campusMap.json`에 담아 직접 그립니다. 캠퍼스 모습이 바뀌면 `node scripts/map.mjs`로 다시 받습니다. 출처 표시(© OpenStreetMap)는 지우면 안 됩니다.
 
 ## 함께 작업하기
 

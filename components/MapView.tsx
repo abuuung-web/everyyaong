@@ -1,14 +1,34 @@
 import { useEffect, useRef } from "react";
 import L from "leaflet";
-import { buildingById, type Post } from "@/lib/data";
+import campusMap from "@/lib/campusMap.json";
+import { catFace } from "@/lib/catArt";
+import { BUILDINGS, buildingById, type Post } from "@/lib/data";
+import { healthColor } from "./ui";
 
 const CAMPUS = L.latLngBounds([35.8412, 127.1222], [35.8522, 127.1462]);
+/** 이만큼 확대하면 건물 이름을 보여 준다. */
+const NAME_ZOOM = 17;
+
+// 아래부터 차례로 그린다. 길은 15.5배율에서의 굵기를 적는다.
+const AREAS = [["campus", "#f1ebdf"], ["wood", "#d2d2b6"], ["green", "#dfdcc5"], ["pitch", "#cfd0b2"], ["water", "#c3ced0"]] as const;
+const ROADS = [["small", 1.4], ["mid", 2.6], ["big", 5.6]] as const;
+
+/** scripts/map.mjs가 줄여 둔 좌표를 위경도로 되돌린다. */
+function shapes(key: keyof typeof campusMap) {
+  return campusMap[key].map((line) => {
+    let [lat, lng] = [3_583_000, 12_710_000];
+    const points: [number, number][] = [];
+    for (let i = 0; i < line.length; i += 2) points.push([(lat += line[i]) / 1e5, (lng += line[i + 1]) / 1e5]);
+    return points;
+  });
+}
 
 type Props = { posts: Post[]; onSelect: (buildingId: string) => void };
 
 export default function MapView({ posts, onSelect }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const layer = useRef<L.LayerGroup>(null);
+  const mapRef = useRef<L.Map>(null);
 
   useEffect(() => {
     const map = L.map(box.current!, {
@@ -16,14 +36,27 @@ export default function MapView({ posts, onSelect }: Props) {
       zoom: 15.5,
       zoomSnap: 0.5,
       minZoom: 14,
+      maxZoom: 19,
       maxBounds: CAMPUS.pad(0.4),
       zoomControl: false,
     });
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      maxZoom: 19,
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-    }).addTo(map);
+    map.attributionControl.setPrefix(false).addAttribution('&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>');
+
+    const renderer = L.canvas({ padding: 0.5 });
+    const area = (key: keyof typeof campusMap, fillColor: string) =>
+      L.polygon(shapes(key).map((s) => [s]), { renderer, stroke: false, fillColor, fillOpacity: 1, fillRule: "nonzero", interactive: false }).addTo(map);
+    for (const [key, color] of AREAS) area(key, color);
+    const roads = ROADS.map(([key, width]) => ({ width, line: L.polyline(shapes(key), { renderer, color: "#fbf8f2", interactive: false }).addTo(map) }));
+    area("building", "#cdbfa5");
+
+    const fit = () => {
+      for (const { width, line } of roads) line.setStyle({ weight: width * 2 ** (map.getZoom() - 15.5) });
+    };
+    fit();
+    map.on("zoomend", fit);
+
     layer.current = L.layerGroup().addTo(map);
+    mapRef.current = map;
     return () => {
       map.remove();
     };
@@ -31,27 +64,81 @@ export default function MapView({ posts, onSelect }: Props) {
 
   useEffect(() => {
     const group = layer.current!;
+    const map = mapRef.current!;
     group.clearLayers();
-    // posts는 최신순이므로 건물마다 첫 글이 대표 사진이 된다.
-    for (const [id, list] of Map.groupBy(posts, (p) => p.buildingId)) {
+    const placed: { at: L.LatLngTuple; button: HTMLButtonElement; worry: boolean }[] = [];
+    const byBuilding = Map.groupBy(posts, (p) => p.buildingId);
+    const names = L.layerGroup(
+      BUILDINGS.map((b) => {
+        const name = document.createElement("span");
+        name.textContent = b.name;
+        return L.marker([b.lat, b.lng], {
+          icon: L.divIcon({ html: name, className: `map-name ${byBuilding.has(b.id) ? "under-cat" : ""}`, iconSize: [0, 0] }),
+          interactive: false,
+          keyboard: false,
+          zIndexOffset: -1000,
+        });
+      }),
+    );
+    // posts는 최신순이므로 건물마다 첫 글이 대표 고양이가 된다.
+    for (const [id, list] of byBuilding) {
       const building = buildingById.get(id)!;
+      const worry = healthColor(list[0].health);
       const button = document.createElement("button");
-      button.setAttribute("aria-label", `${building.name}, 고양이 글 ${list.length}개`);
-      const img = document.createElement("img");
-      img.src = list[0].thumb;
-      img.alt = "";
-      button.append(img);
+      button.setAttribute("aria-label", `${building.name}, 고양이 글 ${list.length}개${worry && `, ${list[0].health}`}`);
+      const face = document.createElement("span");
+      face.className = "face";
+      face.innerHTML = catFace(list[0].coat);
+      button.append(face);
+      placed.push({ at: [building.lat, building.lng], button, worry: !!worry });
+      if (worry) {
+        button.className = `worry ${worry}`;
+        const text = document.createElement("span");
+        const name = document.createElement("b");
+        name.textContent = building.name;
+        text.className = "label";
+        text.append(name, document.createElement("br"), list[0].health);
+        button.append(text);
+      }
       if (list.length > 1) {
         const count = document.createElement("span");
+        count.className = "count";
         count.textContent = String(list.length);
         button.append(count);
       }
       button.onclick = () => onSelect(id);
       L.marker([building.lat, building.lng], {
-        icon: L.divIcon({ html: button, className: "cat-marker", iconSize: [52, 52] }),
+        // 이름이 붙어 길어져도 고양이 얼굴이 건물 자리에 오게 한다.
+        icon: L.divIcon({ html: button, className: "cat-marker", iconSize: [54, 54], iconAnchor: worry ? [32, 33] : [27, 27] }),
         keyboard: false,
+        zIndexOffset: worry ? -500 : 0,
       }).addTo(group);
     }
+
+    // 옆 고양이를 가리는 이름표는 접어서 얼굴만 남긴다. 확대하면 자리가 생겨 다시 펼쳐진다.
+    const arrange = () => {
+      if (map.getZoom() >= NAME_ZOOM) names.addTo(map);
+      else names.remove();
+      for (const { at, button, worry } of placed) {
+        if (!worry) continue;
+        button.classList.remove("folded");
+        const here = map.latLngToLayerPoint(at);
+        const right = button.offsetWidth - 32;
+        const crowded = placed.some((other) => {
+          if (other.button === button) return false;
+          const there = map.latLngToLayerPoint(other.at);
+          const dx = there.x - here.x;
+          return dx > -45 && dx < right + 20 && Math.abs(there.y - here.y) < 48;
+        });
+        button.classList.toggle("folded", crowded);
+      }
+    };
+    arrange();
+    map.on("zoomend", arrange);
+    return () => {
+      map.off("zoomend", arrange);
+      names.remove();
+    };
   }, [posts, onSelect]);
 
   return <div ref={box} className="isolate h-full w-full" />;

@@ -1,5 +1,6 @@
 import { useRef, type ChangeEvent, type KeyboardEvent } from "react";
 import { MAX_TAGS, mergeTags, parseTags } from "@/lib/tags";
+import { pill } from "./ui";
 
 // 아직 태그가 많이 쌓이지 않았을 때 보여줄 예시.
 const STARTERS = ["낮잠", "식빵", "개냥이", "산책중", "밥냥이", "아기고양이", "낯가림"];
@@ -42,9 +43,9 @@ export default function TagInput({ tags, text, popular, onChange }: Props) {
 
   return (
     <div>
-      <div className="flex flex-wrap items-center gap-2 rounded-xl bg-mist p-2">
+      <div className="flex flex-wrap items-center gap-2 rounded-[26px] border-[1.2px] border-ink p-[5px]">
         {tags.map((t) => (
-          <button key={t} type="button" aria-label={`${t} 태그 빼기`} onClick={() => onChange({ tags: tags.filter((x) => x !== t) })} className="min-h-10 rounded-full bg-forest pl-3 pr-2.5 font-semibold text-white">
+          <button key={t} type="button" aria-label={`${t} 태그 빼기`} onClick={() => onChange({ tags: tags.filter((x) => x !== t) })} className="min-h-10 rounded-full bg-ink pl-4 pr-3 font-medium text-paper">
             #{t} <span aria-hidden className="pl-1 font-normal">×</span>
           </button>
         ))}
@@ -58,18 +59,18 @@ export default function TagInput({ tags, text, popular, onChange }: Props) {
             autoCapitalize="none"
             placeholder={tags.length ? "더 넣기" : "예: 낮잠 식빵"}
             aria-label="태그"
-            className="h-10 min-w-24 flex-1 bg-transparent px-2 text-base"
+            className="h-10 min-w-24 flex-1 bg-transparent px-3.5 text-base placeholder:text-sub"
           />
         )}
-        {typed && <button type="button" onClick={() => add(parseTags(text))} className="min-h-10 px-3 font-semibold text-forest">추가</button>}
+        {typed && <button type="button" onClick={() => add(parseTags(text))} className="min-h-10 px-3 font-bold">추가</button>}
       </div>
       {full ? (
         <p className="mt-2 text-sm text-sub">태그는 {MAX_TAGS}개까지 넣을 수 있어요.</p>
       ) : (
         suggestions.length > 0 && (
-          <div role="group" aria-label="추천 태그" className="-mx-4 mt-2 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none]">
+          <div role="group" aria-label="추천 태그" className="-mx-5 mt-2 flex gap-2 overflow-x-auto px-5 py-0.5 [scrollbar-width:none]">
             {suggestions.map((t) => (
-              <button key={t} type="button" onClick={() => onChange({ tags: mergeTags(tags, [t]), tagText: "" })} className="min-h-11 shrink-0 rounded-full border border-line px-4">
+              <button key={t} type="button" onClick={() => onChange({ tags: mergeTags(tags, [t]), tagText: "" })} className={pill()}>
                 #{t}
               </button>
             ))}

@@ -1,58 +1,129 @@
 @import "tailwindcss";
 
 @theme inline {
-  --color-ink: #16291f;
-  --color-sub: #5d6f65;
-  --color-line: #dde5e0;
-  --color-mist: #f1f5f2;
-  --color-forest: #1f6b47;
-  --color-cheese: #ffb020;
-  --font-sans: var(--font-plex), system-ui, sans-serif;
-  --font-display: var(--font-jua), var(--font-plex), sans-serif;
+  --color-paper: #f4efe6;
+  --color-sand: #e9e0d0;
+  --color-line: #d8cebc;
+  --color-ink: #1c1c18;
+  --color-sub: #5f5b50;
+  --color-olive: #484b29;
+  --color-core: #f2a93b;
+  --color-lav: #cfc4e4;
+  --color-rose: #e6abb5;
+  --color-terra: #d98a63;
+  --color-danger: #9c3420;
+  --color-scrim: rgb(40 42 22 / 0.62);
+  --font-sans: var(--font-gothic), system-ui, sans-serif;
 }
 
 body {
   background: var(--color-line);
   color: var(--color-ink);
   font-family: var(--font-sans);
+  letter-spacing: -0.02em;
   word-break: keep-all;
 }
 
-.leaflet-tile-pane {
-  filter: saturate(0.55) brightness(1.04);
+h1,
+h2,
+h3 {
+  letter-spacing: -0.045em;
+}
+
+.leaflet-container {
+  background: var(--color-sand);
+  font-family: var(--font-sans);
+}
+
+.leaflet-container .leaflet-control-attribution {
+  background: none;
+  color: var(--color-sub);
+  font-size: 10px;
+  padding: 0 12px 6px;
+}
+
+.leaflet-container .leaflet-control-attribution a {
+  color: inherit;
 }
 
 .cat-marker button {
   position: relative;
   display: block;
-  width: 52px;
-  height: 52px;
+  width: 54px;
+  height: 54px;
   cursor: pointer;
 }
 
-.cat-marker img {
-  width: 52px;
-  height: 52px;
-  border-radius: 9999px;
-  border: 3px solid #fff;
-  object-fit: cover;
-  box-shadow: 0 2px 8px rgb(22 41 31 / 0.35);
-}
-
-.cat-marker span {
+.cat-marker .count {
   position: absolute;
-  top: -4px;
-  right: -4px;
+  top: -3px;
+  right: -5px;
   min-width: 20px;
   padding: 0 5px;
   border-radius: 9999px;
-  background: var(--color-cheese);
-  color: var(--color-ink);
-  font: 600 12px/20px var(--font-sans);
+  background: var(--color-ink);
+  color: var(--color-paper);
+  font: 500 12px/20px var(--font-sans);
   text-align: center;
 }
 
+/* 걱정되는 고양이는 얼굴 옆에 건물과 상태를 함께 적는다. */
+.cat-marker .worry {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: max-content;
+  height: 66px;
+  padding: 0 15px 0 6px;
+  border: 1.2px solid var(--color-ink);
+  border-radius: 9999px;
+  font: 400 13px/1.35 var(--font-sans);
+  letter-spacing: -0.03em;
+  text-align: left;
+}
+
+.cat-marker .worry .face {
+  width: 52px;
+  height: 52px;
+}
+
+.cat-marker .worry .count {
+  top: -5px;
+  right: auto;
+  left: 44px;
+}
+
+.cat-marker .worry.folded {
+  width: 66px;
+  padding-right: 6px;
+}
+
+.cat-marker .worry.folded .label {
+  display: none;
+}
+
+.map-name {
+  width: max-content !important;
+  color: var(--color-sub);
+  font: 500 11px/1.2 var(--font-sans);
+  text-shadow: 0 0 3px var(--color-paper), 0 0 3px var(--color-paper), 0 0 3px var(--color-paper);
+  transform-origin: 0 0;
+}
+
+.map-name span {
+  display: block;
+  transform: translate(-50%, -50%);
+}
+
+.map-name.under-cat span {
+  transform: translate(-50%, 32px);
+}
+
 :focus-visible {
-  outline: 3px solid var(--color-cheese);
+  outline: 2.5px solid var(--color-ink);
   outline-offset: 2px;
+}
+
+.bg-olive :focus-visible {
+  outline-color: var(--color-core);
 }

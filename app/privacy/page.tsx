@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import DeleteAccount from "@/components/DeleteAccount";
+import { quiet } from "@/components/ui";
 
 export const metadata: Metadata = { title: "개인정보 처리방침 | 에브리야옹" };
 
@@ -26,29 +27,28 @@ const SECTIONS: [string, string[]][] = [
     "Supabase, Inc.(미국): 로그인, 글과 사진 저장. 데이터는 서울에 있는 서버에 둡니다.",
     "Vercel Inc.(미국): 화면 제공과 접속 기록 처리",
     "카카오: 로그인",
-    "지도를 볼 때 OpenStreetMap 서버가 지도 그림을 보내며 IP 주소를 받습니다.",
   ]],
   ["이용자의 권리", ["내 정보를 보거나 고치거나 지워 달라고 할 수 있습니다. 탈퇴는 아래에서 바로 할 수 있고, 나머지는 문의처로 알려 주세요."]],
 ];
 
 export default function Privacy() {
   return (
-    <main className="mx-auto max-w-[640px] space-y-8 p-5 pb-16 leading-relaxed">
-      <Link href="/" className="inline-flex min-h-11 items-center font-semibold text-forest">에브리야옹으로 돌아가기</Link>
-      <h1 className="font-display text-3xl">개인정보 처리방침</h1>
+    <main className="mx-auto min-h-dvh max-w-[640px] space-y-8 bg-paper p-5 pb-16 leading-relaxed">
+      <Link href="/" className={`${quiet} w-fit`}>에브리야옹으로 돌아가기</Link>
+      <h1 className="text-3xl font-bold">개인정보 처리방침</h1>
       {SECTIONS.map(([title, lines]) => (
         <section key={title}>
-          <h2 className="mb-2 text-lg font-semibold">{title}</h2>
+          <h2 className="mb-2 text-lg font-bold">{title}</h2>
           <ul className="list-disc space-y-1 pl-5">{lines.map((line) => <li key={line}>{line}</li>)}</ul>
         </section>
       ))}
       <section>
-        <h2 className="mb-2 text-lg font-semibold">문의</h2>
+        <h2 className="mb-2 text-lg font-bold">문의</h2>
         <p>운영자 {OPERATOR}, {CONTACT}</p>
         <p>시행일 {EFFECTIVE}</p>
       </section>
       <section>
-        <h2 className="mb-2 text-lg font-semibold">회원 탈퇴</h2>
+        <h2 className="mb-2 text-lg font-bold">회원 탈퇴</h2>
         <p className="mb-3">내 사진, 글, 댓글, 좋아요, 관심 고양이와 계정이 모두 지워지고 되돌릴 수 없습니다.</p>
         <DeleteAccount />
       </section>

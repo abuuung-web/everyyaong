@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { clearCommentReports, clearReports, deleteComment, deletePost, fetchReported, fetchReportedComments } from "@/lib/api";
 import { buildingById, timeAgo, type ReportedComment, type ReportedPost } from "@/lib/data";
+import { pill } from "./ui";
 
 export default function AdminPanel({ onChange }: { onChange: () => Promise<void> }) {
   const [posts, setPosts] = useState<ReportedPost[]>();
@@ -31,36 +32,36 @@ export default function AdminPanel({ onChange }: { onChange: () => Promise<void>
   }
 
   return (
-    <div className="p-4">
-      {error && <p role="alert" className="pb-3 text-[#a02b1c]">{error}</p>}
+    <div className="space-y-2 px-5 pb-5 pt-1">
+      {error && <p role="alert" className="pb-3 text-danger">{error}</p>}
       {posts?.length === 0 && comments?.length === 0 && <p className="text-sub">확인할 신고가 없어요.</p>}
       {posts?.map((p) => (
-        <article key={p.id} className="border-b border-line py-4">
+        <article key={p.id} className="rounded-3xl bg-sand p-4">
           <div className="flex gap-3">
             <div className="flex w-28 shrink-0 flex-col gap-2">
-              {p.photos.map((photo) => <img key={photo} src={photo} alt="신고된 사진" className="size-28 rounded-xl bg-mist object-cover" />)}
+              {p.photos.map((photo) => <img key={photo} src={photo} alt="신고된 사진" className="size-28 rounded-[18px] bg-line object-cover" />)}
             </div>
             <div className="min-w-0 text-sm">
-              <p className="text-base font-semibold">{p.catName || `${buildingById.get(p.buildingId)?.name ?? p.buildingId} 고양이`}</p>
+              <p className="text-base font-bold">{p.catName || `${buildingById.get(p.buildingId)?.name ?? p.buildingId} 고양이`}</p>
               <p className="text-sub">{timeAgo(p.createdAt)} · 신고 {p.reasons.length}건{p.hidden && " · 숨김"}</p>
               <p className="mt-1">{p.caption}</p>
-              <p className="mt-1 text-[#a02b1c]">{[...new Set(p.reasons)].join(", ")}</p>
+              <p className="mt-1 text-danger">{[...new Set(p.reasons)].join(", ")}</p>
             </div>
           </div>
           <div className="mt-3 flex gap-2">
-            <button onClick={() => resolve(p.id, () => clearReports(p.id))} className="min-h-11 flex-1 rounded-xl bg-mist font-semibold">문제 없음</button>
-            <button onClick={() => window.confirm("이 글과 사진을 지울까요? 되돌릴 수 없어요.") && resolve(p.id, () => deletePost(p))} className="min-h-11 flex-1 rounded-xl bg-[#a02b1c] font-semibold text-white">글 지우기</button>
+            <button onClick={() => resolve(p.id, () => clearReports(p.id))} className={`${pill()} flex-1`}>문제 없음</button>
+            <button onClick={() => window.confirm("이 글과 사진을 지울까요? 되돌릴 수 없어요.") && resolve(p.id, () => deletePost(p))} className="min-h-11 flex-1 rounded-full bg-danger text-[15px] font-medium text-paper">글 지우기</button>
           </div>
         </article>
       ))}
       {comments?.map((c) => (
-        <article key={c.id} className="border-b border-line py-4">
+        <article key={c.id} className="rounded-3xl bg-sand p-4">
           <p className="text-sm text-sub">댓글 · {c.author} · {timeAgo(c.createdAt)} · 신고 {c.reasons.length}건{c.hidden && " · 숨김"}</p>
           <p className="mt-1 whitespace-pre-line break-words">{c.body}</p>
-          <p className="mt-1 text-sm text-[#a02b1c]">{[...new Set(c.reasons)].join(", ")}</p>
+          <p className="mt-1 text-sm text-danger">{[...new Set(c.reasons)].join(", ")}</p>
           <div className="mt-3 flex gap-2">
-            <button onClick={() => resolve(c.id, () => clearCommentReports(c.id))} className="min-h-11 flex-1 rounded-xl bg-mist font-semibold">문제 없음</button>
-            <button onClick={() => window.confirm("이 댓글을 지울까요? 되돌릴 수 없어요.") && resolve(c.id, () => deleteComment(c.id))} className="min-h-11 flex-1 rounded-xl bg-[#a02b1c] font-semibold text-white">댓글 지우기</button>
+            <button onClick={() => resolve(c.id, () => clearCommentReports(c.id))} className={`${pill()} flex-1`}>문제 없음</button>
+            <button onClick={() => window.confirm("이 댓글을 지울까요? 되돌릴 수 없어요.") && resolve(c.id, () => deleteComment(c.id))} className="min-h-11 flex-1 rounded-full bg-danger text-[15px] font-medium text-paper">댓글 지우기</button>
           </div>
         </article>
       ))}

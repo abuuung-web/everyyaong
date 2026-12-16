@@ -1,7 +1,8 @@
-/* eslint-disable @next/next/no-img-element */
 import { useState } from "react";
 import { timeAgo, type Post } from "@/lib/data";
 import { searchBuildings } from "@/lib/searchBuildings";
+import { CatFace, healthColor } from "./ui";
+import SearchField from "./SearchField";
 
 type Props = { posts: Post[]; onSelect: (buildingId: string) => void };
 
@@ -13,32 +14,21 @@ export default function ListView({ posts, onSelect }: Props) {
     .sort((a, b) => b.list.length - a.list.length);
 
   return (
-    <div className="h-full overflow-y-auto bg-white">
-      <div className="sticky top-0 bg-white p-4 pb-2">
-        <input
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="건물 찾기 (예: 공대 5호관, 중도)"
-          aria-label="건물 이름 찾기"
-          className="h-12 w-full rounded-xl bg-mist px-4 text-base"
-        />
-      </div>
-      <ul>
-        {rows.map(({ building, list }) => (
+    <div className="h-full overflow-y-auto">
+      <SearchField value={query} onChange={setQuery} placeholder="공대 5호관, 중도" label="건물 이름 찾기" />
+      {!query.trim() && byBuilding.size > 0 && <p className="px-5 pt-1 text-sm text-sub">고양이를 만난 건물 {byBuilding.size}곳</p>}
+      <ul className="space-y-2 px-5 pb-5 pt-2.5">
+        {rows.map(({ building, list: [latest, ...rest] }) => (
           <li key={building.id}>
-            <button onClick={() => onSelect(building.id)} className="flex min-h-16 w-full items-center gap-3 px-4 py-2 text-left">
-              {list[0] ? (
-                <img src={list[0].thumb} alt="" className="size-12 shrink-0 rounded-full object-cover" />
-              ) : (
-                <span className="size-12 shrink-0 rounded-full border-2 border-dashed border-line" />
-              )}
-              <span className="min-w-0 flex-1">
-                <span className="block font-semibold">{building.name}</span>
-                <span className="block text-sm text-sub">
-                  {list[0] ? `글 ${list.length}개 · ${timeAgo(list[0].createdAt)}` : "아직 사진이 없어요"}
+            <button onClick={() => onSelect(building.id)} className={`flex min-h-[74px] w-full items-center gap-3 rounded-[22px] py-2 pl-3 pr-4 text-left ${latest ? "bg-sand" : "border-[1.2px] border-line"}`}>
+              {latest && <CatFace coat={latest.coat} className="size-[50px]" />}
+              <span className={`min-w-0 flex-1 ${latest ? "" : "pl-1.5"}`}>
+                <span className="block font-bold">{building.name}</span>
+                <span className="mt-0.5 block text-sm text-sub">
+                  {latest ? `글 ${rest.length + 1}개 · ${timeAgo(latest.createdAt)}` : "아직 사진이 없어요"}
                 </span>
               </span>
+              {latest && healthColor(latest.health) && <span className={`shrink-0 rounded-full px-3 py-1 text-[13px] font-medium ${healthColor(latest.health)}`}>{latest.health}</span>}
             </button>
           </li>
         ))}
