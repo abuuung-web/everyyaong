@@ -17,7 +17,7 @@
 3. **DB:** Docker Desktop이 켜져 있는지 확인하고 `npm install`, `npm run db`를 차례로 실행합니다. 처음에는 내려받을 것이 많다고 미리 알립니다. 전에 쓰던 DB가 있으면 `npx supabase migration up`도 실행합니다.
 4. **연결 설정:** `.env.local`이 없으면 `npx supabase status`의 API URL과 Publishable key로 만듭니다. 변수 이름은 [README](../README.md#실행-개발자용)에 있습니다. BOM 없는 UTF-8로 저장하고 secret key는 넣지 않습니다.
 5. **샘플:** 글이 하나도 없을 때만 `npm run seed`를 실행합니다.
-6. **앱 켜기:** `npm run dev`를 백그라운드로 켜 두고 http://localhost:3000 을 브라우저로 엽니다. 지도에 고양이가 보이는지 먼저 확인한 뒤 기획자에게 알립니다.
+6. **앱 켜기:** `npm run dev`를 백그라운드로 켜 두고 http://localhost:3000 을 브라우저로 엽니다. 첫 화면에서 "지도에서 고양이 보기"를 눌러 지도에 고양이가 보이는지 먼저 확인한 뒤 기획자에게 알립니다.
 7. **테스트 안내:** 아래를 하나씩 안내합니다. 로그인은 "테스트 로그인 (개발용)" 버튼을 씁니다.
    - 지도에서 고양이를 눌러 글 보기
    - 건물 탭에서 "중도", 사진 탭에서 "#낮잠" 검색하기
