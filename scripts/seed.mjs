@@ -1,5 +1,5 @@
 // 로컬 Supabase에 샘플 글을 넣는다. 실행: npm run seed
-import { execFileSync } from "node:child_process";
+import { execSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import sharp from "sharp";
@@ -20,7 +20,8 @@ const SAMPLES = [
   ["1-37", "치즈", "", "건강해 보여요", false, "광장 한가운데에서 식빵 굽는 중", 4400, ["식빵"]],
 ];
 
-const env = JSON.parse(execFileSync("npx", ["supabase", "status", "-o", "json"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }));
+// Windows의 npx는 npx.cmd라서 셸을 거쳐야 실행된다.
+const env = JSON.parse(execSync("npx supabase status -o json", { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }));
 const admin = createClient(env.API_URL, env.SECRET_KEY, { auth: { persistSession: false } });
 
 function check({ data, error }) {
