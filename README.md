@@ -22,6 +22,8 @@ NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
 
 ## 카카오 로그인
 
+카카오 앱 "에브리야옹"은 로컬용으로 1~3번 설정을 마쳤습니다. 새 PC에서는 키를 전달받아 4번만 하면 됩니다.
+
 1. [카카오 개발자 콘솔](https://developers.kakao.com)에서 앱을 만듭니다.
 2. 앱 > 플랫폼 키 > REST API 키에서 카카오 로그인 리다이렉트 URI에 `http://localhost:54321/auth/v1/callback`을 넣고, 클라이언트 시크릿을 켭니다.
 3. 카카오 로그인을 ON으로 바꾸고, 동의항목에서 **닉네임**을 켭니다. 이메일은 쓰지 않습니다.
@@ -39,7 +41,7 @@ NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
 
 - [x] 1단계: 지도, 건물 목록, 사진 피드, 올리기 화면
 - [x] 2단계: 글·사진·좋아요·삭제 저장과 권한 규칙
-- [ ] 2단계: 카카오 로그인. 코드는 연결했고, 앱 키를 넣어 실제 계정으로 확인하는 일이 남았습니다. 그전에는 "테스트 로그인 (개발용)"을 씁니다.
+- [x] 2단계: 카카오 로그인(로컬에서 실제 계정으로 확인). 배포할 때 운영용 리다이렉트 URI를 추가해야 합니다.
 - [ ] 3단계: 신고와 관리자 삭제, 외형 분류 제안(좋아요가 많으면 정식 분류로 편입)
 - [ ] 4단계: Vercel과 운영 Supabase 배포, 소수 시범 운영
 
@@ -57,5 +59,4 @@ NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
 ## 함께 작업하기
 
 - 별도 브랜치 없이 `main`에서 바로 작업합니다. 시작할 때와 푸시하기 전에 `git pull --rebase`로 최신 내용을 받습니다.
-- 카카오 로그인 연동은 기획자 PC에서, 나머지는 개발자 PC에서 합니다. 카카오 작업은 `supabase/.env`, `supabase/config.jsonc`의 `kakao` 부분, `lib/api.ts`의 `signInWithKakao` 안에서 끝내면 충돌이 없습니다.
 - `.env.local`과 `supabase/.env`는 커밋하지 않습니다.
