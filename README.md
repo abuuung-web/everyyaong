@@ -56,4 +56,6 @@ NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
 
 ## 함께 작업하기
 
-작업마다 브랜치를 만들어 PR로 `main`에 합칩니다. `.env.local`과 `supabase/.env`는 커밋하지 않습니다.
+- 별도 브랜치 없이 `main`에서 바로 작업합니다. 시작할 때와 푸시하기 전에 `git pull --rebase`로 최신 내용을 받습니다.
+- 카카오 로그인 연동은 기획자 PC에서, 나머지는 개발자 PC에서 합니다. 카카오 작업은 `supabase/.env`, `supabase/config.jsonc`의 `kakao` 부분, `lib/api.ts`의 `signInWithKakao` 안에서 끝내면 충돌이 없습니다.
+- `.env.local`과 `supabase/.env`는 커밋하지 않습니다.
