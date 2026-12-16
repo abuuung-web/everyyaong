@@ -1,7 +1,7 @@
 // 같은 와이파이의 휴대폰에서 개발 화면을 HTTPS로 연다. `npm run dev`를 켠 상태에서 실행: npm run phone
 // 위치와 로그인은 HTTPS에서만 되므로, 개발 서버(3000)와 로컬 Supabase(54321)를 한 주소로 중계한다.
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { request } from "node:http";
 import { createServer } from "node:https";
 import { networkInterfaces } from "node:os";
@@ -12,9 +12,25 @@ if (!ip) throw new Error("와이파이 주소를 찾지 못했습니다.");
 
 const key = `.certs/${ip}.key`;
 const cert = `.certs/${ip}.crt`;
-if (!existsSync(cert)) {
+const phoneCert = ".certs/everyyaong-phone.crt";
+if (!existsSync(cert) || !existsSync(phoneCert)) makeCerts();
+
+// 휴대폰에 설치할 인증서(phoneCert)와, 그것으로 서명한 서버 인증서를 만든다.
+// 서명에 쓴 열쇠는 바로 지운다. 그래야 설치한 인증서가 다른 사이트를 사칭하는 데 쓰일 수 없다.
+function makeCerts() {
   mkdirSync(".certs", { recursive: true });
-  execFileSync("openssl", ["req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "90", "-keyout", key, "-out", cert, "-subj", "/CN=everyyaong-dev", "-addext", `subjectAltName=IP:${ip}`], { stdio: "ignore" });
+  const openssl = (...args) => execFileSync("openssl", args, { stdio: "ignore" });
+  const caKey = ".certs/ca.key";
+  const csr = ".certs/server.csr";
+  const ext = ".certs/server.ext";
+  try {
+    openssl("req", "-x509", "-newkey", "rsa:2048", "-nodes", "-sha256", "-days", "90", "-keyout", caKey, "-out", phoneCert, "-subj", "/CN=Everyyaong Dev", "-addext", "basicConstraints=critical,CA:TRUE", "-addext", "keyUsage=critical,keyCertSign");
+    openssl("req", "-newkey", "rsa:2048", "-nodes", "-keyout", key, "-out", csr, "-subj", `/CN=${ip}`);
+    writeFileSync(ext, `basicConstraints=CA:FALSE\nkeyUsage=digitalSignature,keyEncipherment\nextendedKeyUsage=serverAuth\nsubjectAltName=IP:${ip}\n`);
+    openssl("x509", "-req", "-sha256", "-days", "90", "-in", csr, "-CA", phoneCert, "-CAkey", caKey, "-set_serial", String(Date.now()), "-extfile", ext, "-out", cert);
+  } finally {
+    for (const file of [caKey, csr, ext]) rmSync(file, { force: true });
+  }
 }
 
 function target(req) {
@@ -51,4 +67,4 @@ server.on("upgrade", (req, socket, head) => {
   upstream.end();
 });
 
-server.listen(PORT, ip, () => console.log(`휴대폰에서 열기: https://${ip}:${PORT}`));
+server.listen(PORT, ip, () => console.log(`휴대폰에서 열기: https://${ip}:${PORT}\n처음 한 번 휴대폰에 설치할 인증서: ${phoneCert}`));
