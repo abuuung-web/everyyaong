@@ -9,6 +9,7 @@ export type SheetState =
   | { kind: "login"; thenUpload?: boolean }
   | { kind: "report"; post: Post }
   | { kind: "comments"; id: string }
+  | { kind: "reportComment"; id: string }
   | { kind: "coats" }
   | { kind: "admin" };
 

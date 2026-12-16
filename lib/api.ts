@@ -1,4 +1,4 @@
-import { buildingById, type Coat, type Comment, type Health, type Post, type ReportedPost } from "./data";
+import { buildingById, type Coat, type Comment, type Health, type Post, type ReportedComment, type ReportedPost } from "./data";
 import { supabase } from "./supabase";
 
 const photos = supabase.storage.from("photos");
@@ -104,7 +104,7 @@ export async function setFavorite(postId: string, favorited: boolean) {
 export async function fetchComments(postId: string): Promise<Comment[]> {
   const { data, error } = await supabase.from("comment_list").select("*").eq("post_id", postId).order("created_at");
   if (error) throw error;
-  return data.map((row) => ({ id: row.id, body: row.body, createdAt: Date.parse(row.created_at), author: row.author, mine: row.mine }));
+  return data.map((row) => ({ id: row.id, body: row.body, createdAt: Date.parse(row.created_at), author: row.author, mine: row.mine, hidden: row.hidden }));
 }
 
 export async function addComment(postId: string, body: string) {
@@ -115,6 +115,12 @@ export async function addComment(postId: string, body: string) {
 export async function deleteComment(id: string) {
   const { error } = await supabase.from("comments").delete().eq("id", id);
   if (error) throw error;
+}
+
+export async function reportComment(commentId: string, reason: string) {
+  const { error } = await supabase.from("comment_reports").insert({ comment_id: commentId, reason });
+  // 23505: 이미 신고한 댓글.
+  if (error && error.code !== "23505") throw error;
 }
 
 export async function reportPost(postId: string, reason: string) {
@@ -168,6 +174,17 @@ export async function fetchReported(): Promise<ReportedPost[]> {
 
 export async function clearReports(postId: string) {
   const { error } = await supabase.rpc("clear_reports", { target: postId });
+  if (error) throw error;
+}
+
+export async function fetchReportedComments(): Promise<ReportedComment[]> {
+  const { data, error } = await supabase.rpc("reported_comments");
+  if (error) throw error;
+  return (data as (Omit<ReportedComment, "createdAt"> & { created_at: string })[]).map(({ created_at, ...row }) => ({ ...row, createdAt: Date.parse(created_at) }));
+}
+
+export async function clearCommentReports(commentId: string) {
+  const { error } = await supabase.rpc("clear_comment_reports", { target: commentId });
   if (error) throw error;
 }
 

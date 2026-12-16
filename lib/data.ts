@@ -11,6 +11,10 @@ export type Coat = { name: string; description: string; official: boolean; votes
 
 export const REPORT_REASONS = ["고양이 사진이 아니에요", "사람 얼굴이나 개인정보가 보여요", "불쾌하거나 폭력적이에요", "장난이나 광고예요"] as const;
 
+export const COMMENT_REPORT_REASONS = ["욕설이나 비방이에요", "개인정보가 들어 있어요", "불쾌하거나 폭력적이에요", "장난이나 광고예요"] as const;
+
+export type ReportedComment = { id: string; body: string; author: string | null; createdAt: number; reasons: string[]; hidden: boolean };
+
 export type ReportedPost = {
   id: string;
   photoPaths: string[];
@@ -48,7 +52,7 @@ export type Post = {
   author: string | null;
 };
 
-export type Comment = { id: string; body: string; createdAt: number; author: string | null; mine: boolean };
+export type Comment = { id: string; body: string; createdAt: number; author: string | null; mine: boolean; hidden: boolean };
 
 export function timeAgo(time: number) {
   const minutes = Math.floor((Date.now() - time) / 60_000);

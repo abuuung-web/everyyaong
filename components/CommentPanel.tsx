@@ -4,6 +4,8 @@ import { timeAgo, type Comment } from "@/lib/data";
 
 type Props = {
   postId: string;
+  /** 보이는 댓글 수. 신고로 숨겨지거나 하면 달라져서 다시 불러온다. */
+  count: number;
   loggedIn: boolean;
   isAdmin: boolean;
   author: string;
@@ -12,10 +14,11 @@ type Props = {
   onAuthor: (name: string) => void;
   onNamed: () => void;
   onLogin: () => void;
+  onReport: (commentId: string) => void;
   onChange: () => Promise<void>;
 };
 
-export default function CommentPanel({ postId, loggedIn, isAdmin, author, named, onAuthor, onNamed, onLogin, onChange }: Props) {
+export default function CommentPanel({ postId, count, loggedIn, isAdmin, author, named, onAuthor, onNamed, onLogin, onReport, onChange }: Props) {
   const [comments, setComments] = useState<Comment[]>();
   const [body, setBody] = useState("");
   const [error, setError] = useState("");
@@ -28,7 +31,7 @@ export default function CommentPanel({ postId, loggedIn, isAdmin, author, named,
   // 로그인하면 내 댓글 표시가 달라진다.
   useEffect(() => {
     load();
-  }, [load, loggedIn]);
+  }, [load, loggedIn, count]);
 
   async function send(e: FormEvent) {
     e.preventDefault();
@@ -69,8 +72,12 @@ export default function CommentPanel({ postId, loggedIn, isAdmin, author, named,
             <div className="min-w-0">
               <p className="text-sm"><span className="font-semibold">{c.author}</span> <time className="pl-1 text-sub">{timeAgo(c.createdAt)}</time></p>
               <p className="whitespace-pre-line break-words leading-relaxed">{c.body}</p>
+              {c.hidden && <p className="mt-1 rounded-xl bg-[#fff1cf] p-3 text-sm text-[#7a4b00]">신고가 여러 번 들어와 다른 사람에게는 보이지 않아요. 관리자가 확인하고 있어요.</p>}
             </div>
-            {(c.mine || isAdmin) && <button onClick={() => remove(c)} className="min-h-11 shrink-0 px-2 text-sm text-[#a02b1c]">지우기</button>}
+            <div className="flex shrink-0">
+              {!c.mine && <button onClick={() => onReport(c.id)} className="min-h-11 px-2 text-sm text-sub">신고</button>}
+              {(c.mine || isAdmin) && <button onClick={() => remove(c)} className="min-h-11 px-2 text-sm text-[#a02b1c]">지우기</button>}
+            </div>
           </li>
         ))}
       </ul>

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { buildingById, REPORT_REASONS, timeAgo, type Coat, type Post } from "@/lib/data";
-import { createPost, deletePost, fetchCoats, fetchIsAdmin, fetchMyName, fetchPosts, reportPost, setFavorite, setLike, signInWithKakao, type NewPost } from "@/lib/api";
+import { buildingById, COMMENT_REPORT_REASONS, REPORT_REASONS, timeAgo, type Coat, type Post } from "@/lib/data";
+import { createPost, deletePost, fetchCoats, fetchIsAdmin, fetchMyName, fetchPosts, reportComment, reportPost, setFavorite, setLike, signInWithKakao, type NewPost } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
 import { popularTags, searchPosts } from "@/lib/tags";
 import { useSheets, type SheetState } from "@/lib/useSheets";
@@ -177,10 +177,10 @@ export default function App() {
     open(userId ? { kind: "report", post } : { kind: "login" });
   }
 
-  async function report(post: Post, reason: string) {
+  async function report(send: () => Promise<void>) {
     close();
     try {
-      await reportPost(post.id, reason);
+      await send();
       setNotice("신고했어요. 관리자가 확인할게요.");
       refresh();
     } catch {
@@ -283,7 +283,7 @@ export default function App() {
         return (
           <Sheet key="report" title="어떤 점이 문제인가요?" onClose={close}>
             {REPORT_REASONS.map((reason) => (
-              <button key={reason} onClick={() => report(sheet.post, reason)} className="block min-h-14 w-full border-b border-line px-4 text-left">{reason}</button>
+              <button key={reason} onClick={() => report(() => reportPost(sheet.post.id, reason))} className="block min-h-14 w-full border-b border-line px-4 text-left">{reason}</button>
             ))}
           </Sheet>
         );
@@ -292,6 +292,7 @@ export default function App() {
           <Sheet key="comments" title="댓글" onClose={close}>
             <CommentPanel
               postId={sheet.id}
+              count={posts.find((p) => p.id === sheet.id)?.comments ?? 0}
               loggedIn={!!userId}
               isAdmin={isAdmin}
               author={author}
@@ -299,8 +300,17 @@ export default function App() {
               onAuthor={setAuthor}
               onNamed={() => setNamed(true)}
               onLogin={() => open({ kind: "login" })}
+              onReport={(id) => open(userId ? { kind: "reportComment", id } : { kind: "login" })}
               onChange={refresh}
             />
+          </Sheet>
+        );
+      case "reportComment":
+        return (
+          <Sheet key="reportComment" title="어떤 점이 문제인가요?" onClose={close}>
+            {COMMENT_REPORT_REASONS.map((reason) => (
+              <button key={reason} onClick={() => report(() => reportComment(sheet.id, reason))} className="block min-h-14 w-full border-b border-line px-4 text-left">{reason}</button>
+            ))}
           </Sheet>
         );
       case "coats":
@@ -311,7 +321,7 @@ export default function App() {
         );
       case "admin":
         return (
-          <Sheet key="admin" title="신고된 글" note="3명 이상 신고하면 자동으로 숨겨져요" onClose={close}>
+          <Sheet key="admin" title="신고 확인" note="3명 이상 신고하면 자동으로 숨겨져요" onClose={close}>
             <AdminPanel onChange={refresh} />
           </Sheet>
         );
