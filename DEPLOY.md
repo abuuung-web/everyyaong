@@ -28,6 +28,7 @@
 ## 2. Vercel (화면)
 
 1. [vercel.com](https://vercel.com)에 저장소 주인의 깃허브 계정으로 가입하고 `everyyaong` 저장소를 가져옵니다.
+   무료(Hobby) 계정은 **비공개 저장소에서 계정 주인이 만든 커밋만** 배포합니다. 다른 사람의 커밋은 막히므로 배포 전에 저장소를 공개로 바꾸거나, Vercel Pro를 씁니다. ([Vercel 안내](https://vercel.com/docs/deployments/troubleshoot-project-collaboration))
 2. 환경 변수 두 개를 넣고 배포합니다. 값은 Supabase 프로젝트의 API 설정에 있습니다.
    - `NEXT_PUBLIC_SUPABASE_URL`
    - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (공개용 키. secret 키를 넣으면 안 됩니다)
