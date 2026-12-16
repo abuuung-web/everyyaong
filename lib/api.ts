@@ -1,8 +1,21 @@
 import { buildingById, type Coat, type Comment, type Health, type Post, type ReportedComment, type ReportedPost } from "./data";
+import { resize } from "./resize";
 import { supabase } from "./supabase";
 
 const photos = supabase.storage.from("photos");
 const photoUrls = (paths: string[]) => paths.map((path) => photos.getPublicUrl(path).data.publicUrl);
+const thumbPath = (path: string) => path.replace(".jpg", "_s.jpg");
+// 파일 이름이 겹치지 않으므로 한 번 받은 사진은 1년 동안 다시 받지 않는다.
+const UPLOAD = { contentType: "image/jpeg", cacheControl: "31536000" };
+
+async function removePhotos(paths: string[]) {
+  const files = paths.flatMap((path) => [path, thumbPath(path)]);
+  // 한 번에 지울 수 있는 개수에 맞춰 나눈다.
+  for (let i = 0; i < files.length; i += 500) {
+    const { error } = await photos.remove(files.slice(i, i + 500));
+    if (error) throw error;
+  }
+}
 
 export type NewPost = {
   photos: Blob[];
@@ -25,6 +38,7 @@ export async function fetchPosts(): Promise<Post[]> {
       id: row.id,
       photoPaths: row.photo_paths,
       photos: photoUrls(row.photo_paths),
+      thumb: photoUrls([thumbPath(row.photo_paths[0])])[0],
       buildingId: row.building_id,
       coat: row.coat,
       catName: row.cat_name,
@@ -59,10 +73,13 @@ export async function saveMyName(name: string) {
 export async function createPost(draft: NewPost) {
   await saveMyName(draft.author);
   const paths = draft.photos.map(() => `${crypto.randomUUID()}.jpg`);
-  const uploads = await Promise.all(draft.photos.map((photo, i) => photos.upload(paths[i], photo, { contentType: "image/jpeg" })));
+  const uploads = await Promise.all([
+    ...draft.photos.map((photo, i) => photos.upload(paths[i], photo, UPLOAD)),
+    photos.upload(thumbPath(paths[0]), await resize(draft.photos[0], 240), UPLOAD),
+  ]);
   const failed = uploads.find((u) => u.error);
   if (failed) {
-    await photos.remove(paths);
+    await removePhotos(paths);
     throw failed.error;
   }
   const { error } = await supabase.from("posts").insert({
@@ -76,7 +93,7 @@ export async function createPost(draft: NewPost) {
     tags: draft.tags,
   });
   if (error) {
-    await photos.remove(paths);
+    await removePhotos(paths);
     throw error;
   }
 }
@@ -84,7 +101,20 @@ export async function createPost(draft: NewPost) {
 export async function deletePost(post: { id: string; photoPaths: string[] }) {
   const { error } = await supabase.from("posts").delete().eq("id", post.id);
   if (error) throw error;
-  await photos.remove(post.photoPaths);
+  await removePhotos(post.photoPaths);
+}
+
+/** 내 사진과 계정을 모두 지운다. 로그인하지 않았으면 false. */
+export async function deleteAccount() {
+  const { data: auth } = await supabase.auth.getSession();
+  if (!auth.session) return false;
+  const mine = await supabase.from("posts").select("photo_paths").eq("user_id", auth.session.user.id);
+  if (mine.error) throw mine.error;
+  await removePhotos(mine.data.flatMap((row) => row.photo_paths));
+  const { error } = await supabase.rpc("delete_my_account");
+  if (error) throw error;
+  await supabase.auth.signOut({ scope: "local" });
+  return true;
 }
 
 export async function setLike(postId: string, liked: boolean) {

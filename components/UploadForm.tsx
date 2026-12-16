@@ -2,6 +2,7 @@
 import { useState, type ChangeEvent, type FormEvent } from "react";
 import type { NewPost } from "@/lib/api";
 import { buildingById, BUILDINGS, distance, HEALTH, type Health } from "@/lib/data";
+import { resize } from "@/lib/resize";
 import { searchBuildings } from "@/lib/searchBuildings";
 import { captionTags, mergeTags, parseTags } from "@/lib/tags";
 import TagInput from "./TagInput";
@@ -21,19 +22,6 @@ export type UploadDraft = {
   tagText: string;
 };
 export const EMPTY_DRAFT: UploadDraft = { photos: [], fed: false, catName: "", caption: "", tags: [], tagText: "" };
-
-/** 긴 변 1080px로 줄인다. 다시 그리면서 사진에 든 위치 정보도 지워진다. */
-async function shrink(file: File) {
-  const bitmap = await createImageBitmap(file);
-  const scale = Math.min(1, 1080 / Math.max(bitmap.width, bitmap.height));
-  const canvas = document.createElement("canvas");
-  canvas.width = bitmap.width * scale;
-  canvas.height = bitmap.height * scale;
-  canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, "image/jpeg", 0.85));
-  if (!blob) throw new Error("사진을 변환하지 못했습니다");
-  return blob;
-}
 
 const chip = (on: boolean) => `min-h-11 rounded-full px-4 ${on ? "bg-forest font-semibold text-white" : "bg-mist"}`;
 
@@ -62,7 +50,7 @@ export default function UploadForm({ coats, popularTags, draft, onDraft, onReset
     const files = [...(e.target.files ?? [])];
     e.target.value = ""; // 뺀 사진을 다시 고를 수 있게 한다.
     const room = MAX_PHOTOS - photos.length;
-    const results = await Promise.allSettled(files.slice(0, room).map(shrink));
+    const results = await Promise.allSettled(files.slice(0, room).map((file) => resize(file, 1080)));
     const blobs = results.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));
     onDraft({ photos: [...photos, ...blobs.map((blob) => ({ blob, url: URL.createObjectURL(blob) }))] });
     if (blobs.length < results.length) setPhotoError("열 수 없는 사진은 뺐어요. JPG나 PNG 사진을 골라 주세요.");

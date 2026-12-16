@@ -34,6 +34,8 @@ export type Post = {
   id: string;
   /** 첫 장이 대표 사진이다. */
   photos: string[];
+  /** 지도와 목록에 쓰는 작은 대표 사진. */
+  thumb: string;
   photoPaths: string[];
   buildingId: string;
   coat: string;

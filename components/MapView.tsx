@@ -38,7 +38,7 @@ export default function MapView({ posts, onSelect }: Props) {
       const button = document.createElement("button");
       button.setAttribute("aria-label", `${building.name}, 고양이 글 ${list.length}개`);
       const img = document.createElement("img");
-      img.src = list[0].photos[0];
+      img.src = list[0].thumb;
       img.alt = "";
       button.append(img);
       if (list.length > 1) {

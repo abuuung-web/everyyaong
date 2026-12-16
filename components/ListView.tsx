@@ -29,7 +29,7 @@ export default function ListView({ posts, onSelect }: Props) {
           <li key={building.id}>
             <button onClick={() => onSelect(building.id)} className="flex min-h-16 w-full items-center gap-3 px-4 py-2 text-left">
               {list[0] ? (
-                <img src={list[0].photos[0]} alt="" className="size-12 shrink-0 rounded-full object-cover" />
+                <img src={list[0].thumb} alt="" className="size-12 shrink-0 rounded-full object-cover" />
               ) : (
                 <span className="size-12 shrink-0 rounded-full border-2 border-dashed border-line" />
               )}

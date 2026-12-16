@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { buildingById, COMMENT_REPORT_REASONS, REPORT_REASONS, timeAgo, type Coat, type Post } from "@/lib/data";
 import { createPost, deletePost, fetchCoats, fetchIsAdmin, fetchMyName, fetchPosts, reportComment, reportPost, setFavorite, setLike, signInWithKakao, type NewPost } from "@/lib/api";
@@ -60,6 +61,7 @@ function Login({ onKakao, onDone, onError }: { onKakao: () => void; onDone: () =
           테스트 로그인 (개발용)
         </button>
       )}
+      <Link href="/privacy" className="flex min-h-11 items-center justify-center text-sm text-sub underline">개인정보 처리방침</Link>
     </div>
   );
 }
@@ -390,6 +392,7 @@ export default function App() {
             ) : (
               loaded && favorites.length === 0 && <p className="p-8 text-center leading-relaxed text-sub">{coat ? `관심 고양이 중에 ${coat} 고양이는 없어요.` : "아직 관심 고양이가 없어요. 사진 아래 책갈피를 누르면 여기에 모여요."}</p>
             )}
+            <Link href="/privacy" className="flex min-h-11 items-center justify-center pb-4 text-sm text-sub underline">개인정보 처리방침 · 회원 탈퇴</Link>
           </div>
         )}
         {loaded && tab === "지도" && shown.length === 0 && (

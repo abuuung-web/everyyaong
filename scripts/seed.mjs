@@ -33,7 +33,9 @@ for (const [building_id, coat, cat_name, health, fed, caption, minutes, tags] of
   const svg = decodeURIComponent(catPicture(coat).split(",").slice(1).join(","));
   const photo_path = `${randomUUID()}.jpg`;
   const jpeg = await sharp(Buffer.from(svg)).resize(1080).jpeg({ quality: 85 }).toBuffer();
+  const thumb = await sharp(jpeg).resize(240).jpeg({ quality: 70 }).toBuffer();
   check(await admin.storage.from("photos").upload(photo_path, jpeg, { contentType: "image/jpeg" }));
+  check(await admin.storage.from("photos").upload(photo_path.replace(".jpg", "_s.jpg"), thumb, { contentType: "image/jpeg" }));
   check(
     await admin.from("posts").insert({
       user_id: user.id, photo_paths: [photo_path], building_id, coat, cat_name, health, fed, caption, tags,
