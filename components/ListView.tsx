@@ -1,13 +1,14 @@
 /* eslint-disable @next/next/no-img-element */
 import { useState } from "react";
-import { BUILDINGS, timeAgo, type Post } from "@/lib/data";
+import { timeAgo, type Post } from "@/lib/data";
+import { searchBuildings } from "@/lib/searchBuildings";
 
 type Props = { posts: Post[]; onSelect: (buildingId: string) => void };
 
 export default function ListView({ posts, onSelect }: Props) {
   const [query, setQuery] = useState("");
   const byBuilding = Map.groupBy(posts, (p) => p.buildingId);
-  const rows = BUILDINGS.filter((b) => b.name.includes(query.trim()))
+  const rows = searchBuildings(query)
     .map((b) => ({ building: b, list: byBuilding.get(b.id) ?? [] }))
     .sort((a, b) => b.list.length - a.list.length);
 
@@ -18,7 +19,7 @@ export default function ListView({ posts, onSelect }: Props) {
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="건물 이름 찾기"
+          placeholder="건물 찾기 (예: 공대 5호관, 중도)"
           aria-label="건물 이름 찾기"
           className="h-12 w-full rounded-xl bg-mist px-4 text-base"
         />

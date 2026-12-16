@@ -1,16 +1,20 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { buildingById, REPORT_REASONS, timeAgo, type Coat, type Post } from "@/lib/data";
-import { createPost, deletePost, fetchCoats, fetchIsAdmin, fetchPosts, reportPost, setLike, signInWithKakao, type Draft } from "@/lib/api";
+import { createPost, deletePost, fetchCoats, fetchIsAdmin, fetchMyName, fetchPosts, reportPost, setLike, signInWithKakao, type NewPost } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
+import { useSheets, type SheetState } from "@/lib/useSheets";
 import AdminPanel from "./AdminPanel";
 import CoatPanel from "./CoatPanel";
 import ListView from "./ListView";
 import MapView from "./MapView";
 import PostCard from "./PostCard";
-import UploadForm from "./UploadForm";
+import UploadForm, { EMPTY_DRAFT, type UploadDraft } from "./UploadForm";
 
 const TABS = ["지도", "건물", "사진"] as const;
 type Tab = (typeof TABS)[number];
+
+// 카카오 로그인은 페이지를 떠났다 돌아오므로, 올리려던 건물을 잠깐 적어 둔다.
+const RESUME_UPLOAD = "resumeUpload";
 
 function Sheet({ title, note, onClose, children }: { title: string; note?: string; onClose: () => void; children: ReactNode }) {
   return (
@@ -29,11 +33,17 @@ function Sheet({ title, note, onClose, children }: { title: string; note?: strin
   );
 }
 
-function Login({ onDone, onError }: { onDone: () => void; onError: () => void }) {
+function Login({ onKakao, onDone, onError }: { onKakao: () => void; onDone: () => void; onError: () => void }) {
   return (
     <div className="space-y-3 p-4">
-      <p className="leading-relaxed">사진을 올리고 좋아요를 누르려면 로그인해 주세요. 닉네임은 글에 표시되지 않아요.</p>
-      <button onClick={() => signInWithKakao().catch(onError)} className="h-14 w-full rounded-xl bg-[#fee500] text-lg font-semibold text-black/85">
+      <p className="leading-relaxed">사진을 올리고 좋아요를 누르려면 로그인해 주세요. 글에는 올릴 때 직접 정한 이름이 표시돼요.</p>
+      <button
+        onClick={() => {
+          onKakao();
+          signInWithKakao().catch(onError);
+        }}
+        className="h-14 w-full rounded-xl bg-[#fee500] text-lg font-semibold text-black/85"
+      >
         카카오 로그인
       </button>
       {process.env.NODE_ENV === "development" && (
@@ -56,7 +66,6 @@ export default function App() {
   const [posts, setPosts] = useState<Post[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [userId, setUserId] = useState<string | null>();
-  const [loggingIn, setLoggingIn] = useState(false);
   const [notice, setNotice] = useState(() =>
     new URLSearchParams(window.location.search).has("error") ? "로그인하지 못했어요. 다시 시도해 주세요." : "",
   );
@@ -64,13 +73,12 @@ export default function App() {
   const [coats, setCoats] = useState<Coat[]>([]);
   const [coat, setCoat] = useState<string>();
   const [isAdmin, setIsAdmin] = useState(false);
-  const [reporting, setReporting] = useState<Post>();
-  const [panel, setPanel] = useState<"외형 제안" | "관리">();
-  const [openBuilding, setOpenBuilding] = useState<string>();
-  const [uploading, setUploading] = useState<{ buildingId?: string }>();
+  const [draft, setDraft] = useState<UploadDraft>(EMPTY_DRAFT);
+  const [author, setAuthor] = useState("");
+  const { sheets, open, replace, close, top } = useSheets();
 
   const shown = useMemo(() => (coat ? posts.filter((p) => p.coat === coat) : posts), [posts, coat]);
-  const select = useCallback((id: string) => setOpenBuilding(id), []);
+  const select = useCallback((id: string) => open({ kind: "building", id }), [open]);
 
   const refresh = useCallback(async () => {
     try {
@@ -84,20 +92,29 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const { data } = supabase.auth.onAuthStateChange((_event, session) => setUserId(session?.user.id ?? null));
+    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUserId(session?.user.id ?? null);
+      const buildingId = sessionStorage.getItem(RESUME_UPLOAD);
+      if (session && buildingId !== null) {
+        sessionStorage.removeItem(RESUME_UPLOAD);
+        if (buildingId) setDraft((d) => ({ ...d, buildingId }));
+        open({ kind: "upload" });
+      }
+    });
     return () => data.subscription.unsubscribe();
-  }, []);
+  }, [open]);
 
   // 좋아요와 내 글 여부가 사람마다 달라서 로그인 상태가 바뀌면 다시 불러온다.
   useEffect(() => {
     if (userId === undefined) return;
     let stale = false;
-    Promise.all([fetchPosts(), fetchCoats(), userId ? fetchIsAdmin() : false]).then(
-      ([all, coatList, admin]) => {
+    Promise.all([fetchPosts(), fetchCoats(), userId ? fetchIsAdmin() : false, userId ? fetchMyName() : ""]).then(
+      ([all, coatList, admin, name]) => {
         if (stale) return;
         setPosts(all);
         setCoats(coatList);
         setIsAdmin(admin);
+        setAuthor(name);
         setLoaded(true);
       },
       () => !stale && setNotice("글을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요."),
@@ -108,7 +125,7 @@ export default function App() {
   }, [userId]);
 
   async function like(post: Post) {
-    if (!userId) return setLoggingIn(true);
+    if (!userId) return open({ kind: "login" });
     const liked = !post.liked;
     setPosts((all) => all.map((p) => (p.id === post.id ? { ...p, liked, likes: p.likes + (liked ? 1 : -1) } : p)));
     try {
@@ -124,18 +141,18 @@ export default function App() {
     try {
       await deletePost(post);
       setPosts((all) => all.filter((p) => p.id !== post.id));
+      if (top()?.kind === "post") close();
     } catch {
       setNotice("글을 지우지 못했어요. 다시 시도해 주세요.");
     }
   }
 
   function startReport(post: Post) {
-    if (!userId) return setLoggingIn(true);
-    setReporting(post);
+    open(userId ? { kind: "report", post } : { kind: "login" });
   }
 
   async function report(post: Post, reason: string) {
-    setReporting(undefined);
+    close();
     try {
       await reportPost(post.id, reason);
       setNotice("신고했어요. 관리자가 확인할게요.");
@@ -145,23 +162,119 @@ export default function App() {
     }
   }
 
-  async function add(draft: Draft) {
-    await createPost(draft);
+  async function share(post: Post) {
+    const url = `${window.location.origin}/?p=${post.id}`;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: `${buildingById.get(post.buildingId)!.name}에서 만난 고양이`, url });
+      } else {
+        await navigator.clipboard.writeText(url);
+        setNotice("링크를 복사했어요.");
+      }
+    } catch (e) {
+      // 공유 창을 그냥 닫은 경우는 실패가 아니다.
+      if ((e as Error).name !== "AbortError") setNotice("공유하지 못했어요. 다시 시도해 주세요.");
+    }
+  }
+
+  async function add(post: NewPost) {
+    await createPost(post);
     await refresh();
-    setUploading(undefined);
+    setDraft(EMPTY_DRAFT);
     setCoat(undefined);
-    setOpenBuilding(draft.buildingId);
+    if (top()?.kind !== "upload") return setNotice("사진을 올렸어요.");
+    const below = sheets.at(-2);
+    if (below?.kind === "building" && below.id === post.buildingId) close();
+    else replace({ kind: "building", id: post.buildingId });
   }
 
   function startUpload(buildingId?: string) {
-    if (!userId) return setLoggingIn(true);
-    setUploading({ buildingId });
-    setOpenBuilding(undefined);
+    if (buildingId) setDraft((d) => ({ ...d, buildingId }));
+    open(userId ? { kind: "upload" } : { kind: "login", thenUpload: true });
+  }
+
+  function logout() {
+    setDraft(EMPTY_DRAFT);
+    supabase.auth.signOut({ scope: "local" });
   }
 
   const officialCoats = coats.filter((c) => c.official).map((c) => c.name);
-  const here = shown.filter((p) => p.buildingId === openBuilding);
-  const lastFed = posts.find((p) => p.buildingId === openBuilding && p.fed);
+  const card = (p: Post) => <PostCard key={p.id} post={p} onLike={like} onDelete={remove} onReport={startReport} onShare={share} />;
+
+  function renderSheet(sheet: SheetState) {
+    switch (sheet.kind) {
+      case "building": {
+        const here = shown.filter((p) => p.buildingId === sheet.id);
+        const lastFed = posts.find((p) => p.buildingId === sheet.id && p.fed);
+        return (
+          <Sheet key="building" title={buildingById.get(sheet.id)!.name} note={lastFed && `마지막 먹이 ${timeAgo(lastFed.createdAt)}`} onClose={close}>
+            {here.map(card)}
+            <div className="p-4">
+              {loaded && here.length === 0 && <p className="pb-4 text-center text-sub">{coat ? `여기서 찍은 ${coat} 고양이 사진이 아직 없어요.` : "아직 사진이 없어요. 여기서 고양이를 만났나요?"}</p>}
+              <button onClick={() => startUpload(sheet.id)} className="h-12 w-full rounded-xl bg-cheese font-semibold">
+                여기서 찍은 사진 올리기
+              </button>
+            </div>
+          </Sheet>
+        );
+      }
+      case "post": {
+        const post = posts.find((p) => p.id === sheet.id);
+        return (
+          <Sheet key="post" title="공유받은 고양이" onClose={close}>
+            {post ? card(post) : <p className="p-4 text-sub">{loaded ? "지워졌거나 볼 수 없는 글이에요." : "불러오는 중…"}</p>}
+          </Sheet>
+        );
+      }
+      case "upload":
+        return (
+          <Sheet key="upload" title="고양이 사진 올리기" onClose={close}>
+            <UploadForm
+              coats={officialCoats}
+              draft={draft}
+              onDraft={(patch) => setDraft((d) => ({ ...d, ...patch }))}
+              onReset={() => setDraft(EMPTY_DRAFT)}
+              author={author}
+              onAuthor={setAuthor}
+              onSubmit={add}
+            />
+          </Sheet>
+        );
+      case "report":
+        return (
+          <Sheet key="report" title="어떤 점이 문제인가요?" onClose={close}>
+            {REPORT_REASONS.map((reason) => (
+              <button key={reason} onClick={() => report(sheet.post, reason)} className="block min-h-14 w-full border-b border-line px-4 text-left">{reason}</button>
+            ))}
+          </Sheet>
+        );
+      case "coats":
+        return (
+          <Sheet key="coats" title="외형 제안" note="좋아요를 많이 받은 이름은 관리자가 정식 분류로 넣어요" onClose={close}>
+            <CoatPanel coats={coats} isAdmin={isAdmin} loggedIn={!!userId} onLogin={() => open({ kind: "login" })} onChange={refresh} />
+          </Sheet>
+        );
+      case "admin":
+        return (
+          <Sheet key="admin" title="신고된 글" note="3명 이상 신고하면 자동으로 숨겨져요" onClose={close}>
+            <AdminPanel onChange={refresh} />
+          </Sheet>
+        );
+      case "login":
+        return (
+          <Sheet key="login" title="로그인" onClose={close}>
+            <Login
+              onKakao={() => (sheet.thenUpload ? sessionStorage.setItem(RESUME_UPLOAD, draft.buildingId ?? "") : sessionStorage.removeItem(RESUME_UPLOAD))}
+              onDone={() => (sheet.thenUpload ? replace({ kind: "upload" }) : close())}
+              onError={() => {
+                close();
+                setNotice("로그인하지 못했어요. 다시 시도해 주세요.");
+              }}
+            />
+          </Sheet>
+        );
+    }
+  }
 
   return (
     <div className="relative mx-auto flex h-dvh max-w-[480px] flex-col overflow-hidden bg-white">
@@ -170,8 +283,8 @@ export default function App() {
           <h1 className="font-display text-2xl">에브리야옹</h1>
           {userId !== undefined && (
             <div>
-            {isAdmin && userId && <button onClick={() => setPanel("관리")} className="min-h-11 px-3 text-sm font-semibold text-cheese">관리</button>}
-            <button onClick={() => (userId ? supabase.auth.signOut({ scope: "local" }) : setLoggingIn(true))} className="min-h-11 px-3 text-sm">
+            {isAdmin && userId && <button onClick={() => open({ kind: "admin" })} className="min-h-11 px-3 text-sm font-semibold text-cheese">관리</button>}
+            <button onClick={() => (userId ? logout() : open({ kind: "login" }))} className="min-h-11 px-3 text-sm">
               {userId ? "로그아웃" : "로그인"}
             </button>
             </div>
@@ -183,7 +296,7 @@ export default function App() {
               {c ?? "전체"}
             </button>
           ))}
-          <button onClick={() => setPanel("외형 제안")} className="min-h-10 shrink-0 rounded-full border border-white/50 px-4 text-sm">외형 제안</button>
+          <button onClick={() => open({ kind: "coats" })} className="min-h-10 shrink-0 rounded-full border border-white/50 px-4 text-sm">외형 제안</button>
         </div>
       </header>
 
@@ -192,7 +305,7 @@ export default function App() {
         {tab === "건물" && <ListView posts={shown} onSelect={select} />}
         {tab === "사진" && (
           <div className="h-full overflow-y-auto">
-            {shown.map((p) => <PostCard key={p.id} post={p} onLike={like} onDelete={remove} onReport={startReport} />)}
+            {shown.map(card)}
           </div>
         )}
         {loaded && tab !== "건물" && shown.length === 0 && (
@@ -209,50 +322,7 @@ export default function App() {
         <button onClick={() => startUpload()} className="ml-1 h-12 flex-[1.4] rounded-xl bg-cheese font-semibold">사진 올리기</button>
       </nav>
 
-      {openBuilding && (
-        <Sheet title={buildingById.get(openBuilding)!.name} note={lastFed && `마지막 먹이 ${timeAgo(lastFed.createdAt)}`} onClose={() => setOpenBuilding(undefined)}>
-          {here.map((p) => <PostCard key={p.id} post={p} onLike={like} onDelete={remove} onReport={startReport} />)}
-          <div className="p-4">
-            {here.length === 0 && <p className="pb-4 text-center text-sub">{coat ? `여기서 찍은 ${coat} 고양이 사진이 아직 없어요.` : "아직 사진이 없어요. 여기서 고양이를 만났나요?"}</p>}
-            <button onClick={() => startUpload(openBuilding)} className="h-12 w-full rounded-xl bg-cheese font-semibold">
-              여기서 찍은 사진 올리기
-            </button>
-          </div>
-        </Sheet>
-      )}
-      {uploading && (
-        <Sheet title="고양이 사진 올리기" onClose={() => setUploading(undefined)}>
-          <UploadForm coats={officialCoats} initialBuildingId={uploading.buildingId} onSubmit={add} />
-        </Sheet>
-      )}
-      {reporting && (
-        <Sheet title="어떤 점이 문제인가요?" onClose={() => setReporting(undefined)}>
-          {REPORT_REASONS.map((reason) => (
-            <button key={reason} onClick={() => report(reporting, reason)} className="block min-h-14 w-full border-b border-line px-4 text-left">{reason}</button>
-          ))}
-        </Sheet>
-      )}
-      {panel === "외형 제안" && (
-        <Sheet title="외형 제안" note="좋아요를 많이 받은 이름은 관리자가 정식 분류로 넣어요" onClose={() => setPanel(undefined)}>
-          <CoatPanel coats={coats} isAdmin={isAdmin} loggedIn={!!userId} onLogin={() => setLoggingIn(true)} onChange={refresh} />
-        </Sheet>
-      )}
-      {panel === "관리" && (
-        <Sheet title="신고된 글" note="3명 이상 신고하면 자동으로 숨겨져요" onClose={() => setPanel(undefined)}>
-          <AdminPanel onChange={refresh} />
-        </Sheet>
-      )}
-      {loggingIn && (
-        <Sheet title="로그인" onClose={() => setLoggingIn(false)}>
-          <Login
-            onDone={() => setLoggingIn(false)}
-            onError={() => {
-              setLoggingIn(false);
-              setNotice("로그인하지 못했어요. 다시 시도해 주세요.");
-            }}
-          />
-        </Sheet>
-      )}
+      {sheets.map(renderSheet)}
       {notice && (
         <div role="alert" className="absolute inset-x-4 bottom-24 z-20 flex items-center justify-between rounded-xl bg-ink pl-4 text-white">
           <p className="py-3">{notice}</p>

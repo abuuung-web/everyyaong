@@ -1,11 +1,11 @@
 /* eslint-disable @next/next/no-img-element */
 import { buildingById, HEALTH, timeAgo, type Post } from "@/lib/data";
 
-const HEALTH_STYLE = ["bg-mist text-forest", "bg-[#fff1cf] text-[#7a4b00]", "bg-[#fde3df] text-[#a02b1c]"];
+const HEALTH_STYLE = ["bg-mist text-forest", "bg-[#fff1cf] text-[#7a4b00]", "bg-[#fde3df] text-[#a02b1c]", "bg-mist text-sub"];
 
-type Props = { post: Post; onLike: (post: Post) => void; onDelete: (post: Post) => void; onReport: (post: Post) => void };
+type Props = { post: Post; onLike: (post: Post) => void; onDelete: (post: Post) => void; onReport: (post: Post) => void; onShare: (post: Post) => void };
 
-export default function PostCard({ post, onLike, onDelete, onReport }: Props) {
+export default function PostCard({ post, onLike, onDelete, onReport, onShare }: Props) {
   const building = buildingById.get(post.buildingId)!;
   return (
     <article className="border-b border-line bg-white pb-5">
@@ -18,6 +18,7 @@ export default function PostCard({ post, onLike, onDelete, onReport }: Props) {
         <div className="flex items-center justify-between gap-3">
           <p className="text-sm text-sub">
             {building.name} · #{post.coat}
+            {post.author && <span className="block">올린 사람 {post.author}</span>}
           </p>
           <button
             onClick={() => onLike(post)}
@@ -37,11 +38,14 @@ export default function PostCard({ post, onLike, onDelete, onReport }: Props) {
           {post.fed && <span className="rounded-md bg-mist px-2 py-1 text-forest">먹이 줬어요</span>}
         </p>
         {post.hidden && <p className="rounded-xl bg-[#fff1cf] p-3 text-sm text-[#7a4b00]">신고가 여러 번 들어와 다른 사람에게는 보이지 않아요. 관리자가 확인하고 있어요.</p>}
+        <div className="flex gap-5">
+        <button onClick={() => onShare(post)} className="min-h-11 text-sm font-semibold text-forest">공유하기</button>
         {post.mine ? (
           <button onClick={() => onDelete(post)} className="min-h-11 text-sm font-semibold text-[#a02b1c]">내 글 지우기</button>
         ) : (
           <button onClick={() => onReport(post)} className="min-h-11 text-sm text-sub">신고하기</button>
         )}
+        </div>
       </div>
     </article>
   );

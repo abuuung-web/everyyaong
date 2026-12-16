@@ -23,7 +23,7 @@ export type ReportedPost = {
   hidden: boolean;
 };
 
-export const HEALTH = ["건강해 보여요", "조금 걱정돼요", "다친 것 같아요"] as const;
+export const HEALTH = ["건강해 보여요", "조금 걱정돼요", "다친 것 같아요", "잘 모르겠어요"] as const;
 export type Health = (typeof HEALTH)[number];
 
 export type Post = {
@@ -41,6 +41,7 @@ export type Post = {
   liked: boolean;
   mine: boolean;
   hidden: boolean;
+  author: string | null;
 };
 
 export function timeAgo(time: number) {

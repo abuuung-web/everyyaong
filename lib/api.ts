@@ -3,7 +3,7 @@ import { supabase } from "./supabase";
 
 const photos = supabase.storage.from("photos");
 
-export type Draft = {
+export type NewPost = {
   photo: Blob;
   buildingId: string;
   coat: string;
@@ -11,6 +11,7 @@ export type Draft = {
   health: Health;
   fed: boolean;
   caption: string;
+  author: string;
 };
 
 export async function fetchPosts(): Promise<Post[]> {
@@ -33,10 +34,21 @@ export async function fetchPosts(): Promise<Post[]> {
       liked: row.liked,
       mine: row.mine,
       hidden: row.hidden,
+      author: row.author,
     }));
 }
 
-export async function createPost(draft: Draft) {
+/** 글에 표시할 내 이름. 정한 적이 없으면 카카오 닉네임을 제안한다. */
+export async function fetchMyName() {
+  const { data } = await supabase.from("profiles").select("name").maybeSingle();
+  if (data) return data.name as string;
+  const { data: auth } = await supabase.auth.getSession();
+  return String(auth.session?.user.user_metadata.name ?? "").trim().slice(0, 12);
+}
+
+export async function createPost(draft: NewPost) {
+  const named = await supabase.from("profiles").upsert({ name: draft.author }, { onConflict: "user_id" });
+  if (named.error) throw named.error;
   const path = `${crypto.randomUUID()}.jpg`;
   const uploaded = await photos.upload(path, draft.photo, { contentType: "image/jpeg" });
   if (uploaded.error) throw uploaded.error;
