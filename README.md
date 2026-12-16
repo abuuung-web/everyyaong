@@ -27,7 +27,7 @@ NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
 - 아이폰: `.certs/everyyaong-phone.crt`를 AirDrop으로 보낸 뒤, 설정 > 일반 > VPN 및 기기 관리에서 설치하고, 설정 > 일반 > 정보 > 인증서 신뢰 설정에서 "Everyyaong Dev"를 켭니다.
 - 컴퓨터의 와이파이 주소가 바뀌거나 90일이 지나면 `.certs` 폴더를 지우고 다시 실행해 새 인증서를 설치합니다. 테스트가 끝나면 휴대폰에서 프로파일을 삭제합니다.
 
-카카오 로그인은 `localhost`로 돌아오므로 휴대폰에서는 테스트 로그인을 씁니다.
+휴대폰에서 카카오 로그인을 쓰려면 카카오 개발자 콘솔의 리다이렉트 URI에 `https://<컴퓨터 와이파이 주소>:3443/supabase/auth/v1/callback`을 추가합니다. 등록하기 전에는 테스트 로그인을 씁니다.
 
 ## 카카오 로그인
 
