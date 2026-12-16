@@ -1,3 +1,59 @@
 # 에브리야옹 (everyyaong)
 
-에브리야옹 프로젝트 저장소입니다.
+전북대학교 고양이를 찍어 올리고 지도에서 함께 보는 모바일 웹앱입니다.
+
+## 실행
+
+Node.js 22.18 이상과 Docker가 필요합니다.
+
+```bash
+npm install
+npm run db    # 로컬 Supabase (Docker 필요)
+npm run seed  # 샘플 글 (선택)
+npm run dev
+```
+
+`.env.local`에는 `npx supabase status`에 나오는 값을 넣습니다.
+
+```
+NEXT_PUBLIC_SUPABASE_URL=http://localhost:54321
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
+```
+
+## 카카오 로그인
+
+1. [카카오 개발자 콘솔](https://developers.kakao.com)에서 앱을 만듭니다.
+2. 앱 > 플랫폼 키 > REST API 키에서 카카오 로그인 리다이렉트 URI에 `http://localhost:54321/auth/v1/callback`을 넣고, 클라이언트 시크릿을 켭니다.
+3. 카카오 로그인을 ON으로 바꾸고, 동의항목에서 **닉네임**을 켭니다. 이메일은 쓰지 않습니다.
+4. `supabase/.env`에 `KAKAO_CLIENT_ID`(REST API 키)와 `KAKAO_CLIENT_SECRET`을 넣고 `npx supabase stop && npm run db`로 다시 켭니다.
+
+운영 Supabase에서는 카카오의 "Allow users without an email"을 켜고, **익명 로그인은 반드시 끕니다**(로컬 테스트 로그인 전용).
+
+## 건물 데이터 (`lib/buildings.json`)
+
+- 이름과 번호: [전북대학교 캠퍼스 지도](https://www.jbnu.ac.kr/web/intro/campus/sub02.do) (2026년 11월판). 캠퍼스 밖의 평생교육원은 제외했습니다.
+- 좌표: © OpenStreetMap contributors (ODbL)
+- `approx: true`: OpenStreetMap에 없어 공식 그림지도의 위치로 추정한 좌표입니다. 현장 확인이 필요합니다.
+
+## 진행 상황
+
+- [x] 1단계: 지도, 건물 목록, 사진 피드, 올리기 화면
+- [x] 2단계: 글·사진·좋아요·삭제 저장과 권한 규칙
+- [ ] 2단계: 카카오 로그인. 코드는 연결했고, 앱 키를 넣어 실제 계정으로 확인하는 일이 남았습니다. 그전에는 "테스트 로그인 (개발용)"을 씁니다.
+- [ ] 3단계: 신고와 관리자 삭제, 외형 분류 제안(좋아요가 많으면 정식 분류로 편입)
+- [ ] 4단계: Vercel과 운영 Supabase 배포, 소수 시범 운영
+
+아직 확인하지 못한 것: 실제 휴대폰에서의 동작, "내 위치" 버튼, 추정 좌표 14곳(`approx: true`).
+
+## 결정한 것
+
+- 보기는 로그인 없이 누구나, 올리기와 좋아요는 간편 로그인 후에 합니다. 전북대 이메일 인증은 하지 않습니다.
+- 카카오 닉네임은 실명일 수 있어 글에 표시하지 않습니다. 작성자는 본인 외에 조회할 수 없고, 공개 조회는 DB의 `feed` 뷰로만 합니다.
+- 고양이를 해치는 데 쓰일 수 있어 정확한 좌표 대신 건물 단위로만 보여줍니다. 사진의 위치 정보는 올릴 때 지워집니다.
+- 외형 분류는 10종입니다. 바꿀 때는 `lib/data.ts`, `lib/catPicture.ts`와 DB의 `coat` 제약을 함께 고칩니다.
+- 고양이별 프로필은 같은 고양이인지 가리기 어려워 나중으로 미뤘습니다.
+- 지도는 OpenStreetMap 기본 타일입니다. 이용자가 늘면 타일 제공 서비스를 바꿔야 합니다.
+
+## 함께 작업하기
+
+작업마다 브랜치를 만들어 PR로 `main`에 합칩니다. `.env.local`과 `supabase/.env`는 커밋하지 않습니다.
