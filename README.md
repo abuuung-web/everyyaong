@@ -20,6 +20,10 @@ NEXT_PUBLIC_SUPABASE_URL=http://localhost:54321
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
 ```
 
+## 휴대폰에서 보기
+
+`npm run dev`를 켠 채로 다른 터미널에서 `npm run phone`을 실행하고, 같은 와이파이의 휴대폰에서 나오는 주소를 엽니다. 직접 만든 인증서라 보안 경고가 한 번 나옵니다. 카카오 로그인은 `localhost`로 돌아오므로 휴대폰에서는 테스트 로그인을 씁니다.
+
 ## 카카오 로그인
 
 카카오 앱 "에브리야옹"은 로컬용으로 1~3번 설정을 마쳤습니다. 새 PC에서는 키를 전달받아 4번만 하면 됩니다.
