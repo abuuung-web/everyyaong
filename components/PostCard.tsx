@@ -3,7 +3,9 @@ import { buildingById, HEALTH, timeAgo, type Post } from "@/lib/data";
 
 const HEALTH_STYLE = ["bg-mist text-forest", "bg-[#fff1cf] text-[#7a4b00]", "bg-[#fde3df] text-[#a02b1c]"];
 
-export default function PostCard({ post, onLike, onDelete }: { post: Post; onLike: (post: Post) => void; onDelete: (post: Post) => void }) {
+type Props = { post: Post; onLike: (post: Post) => void; onDelete: (post: Post) => void; onReport: (post: Post) => void };
+
+export default function PostCard({ post, onLike, onDelete, onReport }: Props) {
   const building = buildingById.get(post.buildingId)!;
   return (
     <article className="border-b border-line bg-white pb-5">
@@ -34,10 +36,11 @@ export default function PostCard({ post, onLike, onDelete }: { post: Post; onLik
           <span className={`rounded-md px-2 py-1 ${HEALTH_STYLE[HEALTH.indexOf(post.health)]}`}>{post.health}</span>
           {post.fed && <span className="rounded-md bg-mist px-2 py-1 text-forest">먹이 줬어요</span>}
         </p>
-        {post.mine && (
-          <button onClick={() => onDelete(post)} className="min-h-11 text-sm font-semibold text-[#a02b1c]">
-            내 글 지우기
-          </button>
+        {post.hidden && <p className="rounded-xl bg-[#fff1cf] p-3 text-sm text-[#7a4b00]">신고가 여러 번 들어와 다른 사람에게는 보이지 않아요. 관리자가 확인하고 있어요.</p>}
+        {post.mine ? (
+          <button onClick={() => onDelete(post)} className="min-h-11 text-sm font-semibold text-[#a02b1c]">내 글 지우기</button>
+        ) : (
+          <button onClick={() => onReport(post)} className="min-h-11 text-sm text-sub">신고하기</button>
         )}
       </div>
     </article>

@@ -6,19 +6,22 @@ export const BUILDINGS: Building[] = buildingsJson;
 
 export const buildingById = new Map(BUILDINGS.map((b) => [b.id, b]));
 
-export const COATS = [
-  "치즈",
-  "턱시도",
-  "삼색이",
-  "카오스",
-  "고등어",
-  "젖소",
-  "올블랙",
-  "올화이트",
-  "치즈태비",
-  "고등어화이트",
-] as const;
-export type Coat = (typeof COATS)[number];
+/** 외형 분류. 정식 분류만 글에 쓸 수 있고, 나머지는 검토를 기다리는 제안이다. */
+export type Coat = { name: string; description: string; official: boolean; votes: number; voted: boolean };
+
+export const REPORT_REASONS = ["고양이 사진이 아니에요", "사람 얼굴이나 개인정보가 보여요", "불쾌하거나 폭력적이에요", "장난이나 광고예요"] as const;
+
+export type ReportedPost = {
+  id: string;
+  photoPath: string;
+  photo: string;
+  buildingId: string;
+  catName: string;
+  caption: string;
+  createdAt: number;
+  reasons: string[];
+  hidden: boolean;
+};
 
 export const HEALTH = ["건강해 보여요", "조금 걱정돼요", "다친 것 같아요"] as const;
 export type Health = (typeof HEALTH)[number];
@@ -28,7 +31,7 @@ export type Post = {
   photo: string;
   photoPath: string;
   buildingId: string;
-  coat: Coat;
+  coat: string;
   catName: string;
   health: Health;
   fed: boolean;
@@ -37,6 +40,7 @@ export type Post = {
   likes: number;
   liked: boolean;
   mine: boolean;
+  hidden: boolean;
 };
 
 export function timeAgo(time: number) {

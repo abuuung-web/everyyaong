@@ -1,5 +1,3 @@
-import type { Coat } from "./data";
-
 // 실제 사진이 쌓이기 전까지 쓰는 외형별 그림.
 const ORANGE = "#f2a041";
 const RUST = "#c9702a";
@@ -18,7 +16,7 @@ const LEFT = "M70 90h108c10 50-8 104-50 122-30 12-58 4-58-20z";
 const RIGHT = "M330 90H236c-6 44 8 88 44 104 28 10 50 2 50-20z";
 const BODY = "M232 310h90v100h-70c-28-24-36-70-20-100z";
 
-const LOOK: Record<Coat, { base: string; marks: string; bg: string; eye: string }> = {
+const LOOK = {
   치즈: { base: ORANGE, marks: "", bg: "#cfe6da", eye: "#3c7a4a" },
   턱시도: { base: BLACK, marks: muzzle, bg: "#f6d58a", eye: "#d9c23a" },
   삼색이: { base: WHITE, marks: patch(LEFT, ORANGE) + patch(RIGHT, BLACK) + patch(BODY, ORANGE), bg: "#b9d6e6", eye: "#4d8a56" },
@@ -36,7 +34,7 @@ const LOOK: Record<Coat, { base: string; marks: string; bg: string; eye: string 
   고등어화이트: { base: GRAY, marks: stripes(DARK) + muzzle, bg: "#f2e2a6", eye: "#5f9a58" },
 };
 
-export function catPicture(coat: Coat) {
+export function catPicture(coat: keyof typeof LOOK) {
   const { base, marks, bg, eye } = LOOK[coat];
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400">
 <defs><clipPath id="c"><path d="M96 200L88 84c-1-12 10-16 18-8l54 44c26-8 54-8 80 0l54-44c8-8 19-4 18 8l-8 116c10 60-40 104-104 104S86 260 96 200z"/><ellipse cx="200" cy="400" rx="112" ry="116"/></clipPath></defs>

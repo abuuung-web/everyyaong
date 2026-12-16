@@ -1,6 +1,6 @@
 /* eslint-disable @next/next/no-img-element */
 import { useState, type ChangeEvent, type FormEvent } from "react";
-import { BUILDINGS, COATS, distance, HEALTH, type Building, type Coat, type Health } from "@/lib/data";
+import { BUILDINGS, distance, HEALTH, type Building, type Health } from "@/lib/data";
 import type { Draft } from "@/lib/api";
 
 /** 긴 변 1080px로 줄인다. 다시 그리면서 사진에 든 위치 정보도 지워진다. */
@@ -18,13 +18,13 @@ async function shrink(file: File) {
 
 const chip = (on: boolean) => `min-h-11 rounded-full px-4 ${on ? "bg-forest font-semibold text-white" : "bg-mist"}`;
 
-type Props = { initialBuildingId?: string; onSubmit: (draft: Draft) => Promise<void> };
+type Props = { coats: string[]; initialBuildingId?: string; onSubmit: (draft: Draft) => Promise<void> };
 
-export default function UploadForm({ initialBuildingId, onSubmit }: Props) {
+export default function UploadForm({ coats, initialBuildingId, onSubmit }: Props) {
   const [photo, setPhoto] = useState<{ blob: Blob; url: string }>();
   const [building, setBuilding] = useState<Building | undefined>(BUILDINGS.find((b) => b.id === initialBuildingId));
   const [query, setQuery] = useState("");
-  const [coat, setCoat] = useState<Coat>();
+  const [coat, setCoat] = useState<string>();
   const [health, setHealth] = useState<Health>(HEALTH[0]);
   const [fed, setFed] = useState(false);
   const [catName, setCatName] = useState("");
@@ -129,7 +129,7 @@ export default function UploadForm({ initialBuildingId, onSubmit }: Props) {
       <fieldset>
         <legend className="mb-2 font-semibold">어떻게 생겼나요?</legend>
         <div className="flex flex-wrap gap-2">
-          {COATS.map((c) => (
+          {coats.map((c) => (
             <button key={c} type="button" aria-pressed={coat === c} onClick={() => setCoat(c)} className={chip(coat === c)}>{c}</button>
           ))}
         </div>

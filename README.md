@@ -31,6 +31,16 @@ NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
 
 운영 Supabase에서는 카카오의 "Allow users without an email"을 켜고, **익명 로그인은 반드시 끕니다**(로컬 테스트 로그인 전용).
 
+## 관리자 지정
+
+관리자는 앱에서 지정할 수 없고 SQL로만 추가합니다. 먼저 그 계정으로 앱에 한 번 로그인한 뒤, 로컬에서는 아래 명령을 실행합니다. 카카오로 가장 최근에 로그인한 사람이 관리자가 됩니다.
+
+```bash
+docker exec supabase_db_everyyaong psql -U postgres -c "insert into public.admins select id from auth.users where raw_app_meta_data->>'provider' = 'kakao' order by last_sign_in_at desc limit 1 on conflict do nothing"
+```
+
+이미 받아둔 DB에 새 마이그레이션을 적용할 때는 `npx supabase migration up`을 실행합니다.
+
 ## 건물 데이터 (`lib/buildings.json`)
 
 - 이름과 번호: [전북대학교 캠퍼스 지도](https://www.jbnu.ac.kr/web/intro/campus/sub02.do) (2026년 11월판). 캠퍼스 밖의 평생교육원은 제외했습니다.
@@ -42,7 +52,7 @@ NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
 - [x] 1단계: 지도, 건물 목록, 사진 피드, 올리기 화면
 - [x] 2단계: 글·사진·좋아요·삭제 저장과 권한 규칙
 - [x] 2단계: 카카오 로그인(로컬에서 실제 계정으로 확인). 배포할 때 운영용 리다이렉트 URI를 추가해야 합니다.
-- [ ] 3단계: 신고와 관리자 삭제, 외형 분류 제안(좋아요가 많으면 정식 분류로 편입)
+- [x] 3단계: 신고(3명 이상이면 자동 숨김), 관리자 화면, 외형 분류 제안과 좋아요
 - [ ] 4단계: Vercel과 운영 Supabase 배포, 소수 시범 운영
 
 아직 확인하지 못한 것: 실제 휴대폰에서의 동작, "내 위치" 버튼, 추정 좌표 14곳(`approx: true`).
@@ -52,7 +62,8 @@ NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
 - 보기는 로그인 없이 누구나, 올리기와 좋아요는 간편 로그인 후에 합니다. 전북대 이메일 인증은 하지 않습니다.
 - 카카오 닉네임은 실명일 수 있어 글에 표시하지 않습니다. 작성자는 본인 외에 조회할 수 없고, 공개 조회는 DB의 `feed` 뷰로만 합니다.
 - 고양이를 해치는 데 쓰일 수 있어 정확한 좌표 대신 건물 단위로만 보여줍니다. 사진의 위치 정보는 올릴 때 지워집니다.
-- 외형 분류는 10종입니다. 바꿀 때는 `lib/data.ts`, `lib/catPicture.ts`와 DB의 `coat` 제약을 함께 고칩니다.
+- 외형 분류는 10종으로 시작합니다. 누구나 새 이름을 제안하고 좋아요를 누를 수 있고, 관리자가 승인하면 정식 분류가 됩니다. 목록은 DB의 `coats` 테이블에 있습니다.
+- 신고한 사람이 누구인지는 관리자 화면에도 나오지 않습니다. 관리자가 "문제 없음"으로 처리하면 그 전의 신고는 세지 않습니다.
 - 고양이별 프로필은 같은 고양이인지 가리기 어려워 나중으로 미뤘습니다.
 - 지도는 OpenStreetMap 기본 타일입니다. 이용자가 늘면 타일 제공 서비스를 바꿔야 합니다.
 
