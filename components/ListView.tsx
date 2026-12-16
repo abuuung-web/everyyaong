@@ -29,14 +29,14 @@ export default function ListView({ posts, onSelect }: Props) {
           <li key={building.id}>
             <button onClick={() => onSelect(building.id)} className="flex min-h-16 w-full items-center gap-3 px-4 py-2 text-left">
               {list[0] ? (
-                <img src={list[0].photo} alt="" className="size-12 shrink-0 rounded-full object-cover" />
+                <img src={list[0].photos[0]} alt="" className="size-12 shrink-0 rounded-full object-cover" />
               ) : (
                 <span className="size-12 shrink-0 rounded-full border-2 border-dashed border-line" />
               )}
               <span className="min-w-0 flex-1">
                 <span className="block font-semibold">{building.name}</span>
                 <span className="block text-sm text-sub">
-                  {list[0] ? `사진 ${list.length}장 · ${timeAgo(list[0].createdAt)}` : "아직 사진이 없어요"}
+                  {list[0] ? `글 ${list.length}개 · ${timeAgo(list[0].createdAt)}` : "아직 사진이 없어요"}
                 </span>
               </span>
             </button>

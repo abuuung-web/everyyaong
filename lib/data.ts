@@ -13,8 +13,8 @@ export const REPORT_REASONS = ["고양이 사진이 아니에요", "사람 얼�
 
 export type ReportedPost = {
   id: string;
-  photoPath: string;
-  photo: string;
+  photoPaths: string[];
+  photos: string[];
   buildingId: string;
   catName: string;
   caption: string;
@@ -28,21 +28,27 @@ export type Health = (typeof HEALTH)[number];
 
 export type Post = {
   id: string;
-  photo: string;
-  photoPath: string;
+  /** 첫 장이 대표 사진이다. */
+  photos: string[];
+  photoPaths: string[];
   buildingId: string;
   coat: string;
   catName: string;
   health: Health;
   fed: boolean;
   caption: string;
+  tags: string[];
   createdAt: number;
   likes: number;
   liked: boolean;
+  favorited: boolean;
+  comments: number;
   mine: boolean;
   hidden: boolean;
   author: string | null;
 };
+
+export type Comment = { id: string; body: string; createdAt: number; author: string | null; mine: boolean };
 
 export function timeAgo(time: number) {
   const minutes = Math.floor((Date.now() - time) / 60_000);

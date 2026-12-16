@@ -1,16 +1,18 @@
-import { buildingById, type Coat, type Health, type Post, type ReportedPost } from "./data";
+import { buildingById, type Coat, type Comment, type Health, type Post, type ReportedPost } from "./data";
 import { supabase } from "./supabase";
 
 const photos = supabase.storage.from("photos");
+const photoUrls = (paths: string[]) => paths.map((path) => photos.getPublicUrl(path).data.publicUrl);
 
 export type NewPost = {
-  photo: Blob;
+  photos: Blob[];
   buildingId: string;
   coat: string;
   catName: string;
   health: Health;
   fed: boolean;
   caption: string;
+  tags: string[];
   author: string;
 };
 
@@ -21,62 +23,97 @@ export async function fetchPosts(): Promise<Post[]> {
     .filter((row) => buildingById.has(row.building_id))
     .map((row) => ({
       id: row.id,
-      photoPath: row.photo_path,
-      photo: photos.getPublicUrl(row.photo_path).data.publicUrl,
+      photoPaths: row.photo_paths,
+      photos: photoUrls(row.photo_paths),
       buildingId: row.building_id,
       coat: row.coat,
       catName: row.cat_name,
       health: row.health,
       fed: row.fed,
       caption: row.caption,
+      tags: row.tags,
       createdAt: Date.parse(row.created_at),
       likes: row.likes,
       liked: row.liked,
+      favorited: row.favorited,
+      comments: row.comments,
       mine: row.mine,
       hidden: row.hidden,
       author: row.author,
     }));
 }
 
-/** 글에 표시할 내 이름. 정한 적이 없으면 카카오 닉네임을 제안한다. */
+/** 글과 댓글에 표시할 내 이름. 정한 적이 없으면(saved: false) 카카오 닉네임을 제안한다. */
 export async function fetchMyName() {
   const { data } = await supabase.from("profiles").select("name").maybeSingle();
-  if (data) return data.name as string;
+  if (data) return { name: data.name as string, saved: true };
   const { data: auth } = await supabase.auth.getSession();
-  return String(auth.session?.user.user_metadata.name ?? "").trim().slice(0, 12);
+  return { name: String(auth.session?.user.user_metadata.name ?? "").trim().slice(0, 12), saved: false };
+}
+
+export async function saveMyName(name: string) {
+  const { error } = await supabase.from("profiles").upsert({ name }, { onConflict: "user_id" });
+  if (error) throw error;
 }
 
 export async function createPost(draft: NewPost) {
-  const named = await supabase.from("profiles").upsert({ name: draft.author }, { onConflict: "user_id" });
-  if (named.error) throw named.error;
-  const path = `${crypto.randomUUID()}.jpg`;
-  const uploaded = await photos.upload(path, draft.photo, { contentType: "image/jpeg" });
-  if (uploaded.error) throw uploaded.error;
+  await saveMyName(draft.author);
+  const paths = draft.photos.map(() => `${crypto.randomUUID()}.jpg`);
+  const uploads = await Promise.all(draft.photos.map((photo, i) => photos.upload(paths[i], photo, { contentType: "image/jpeg" })));
+  const failed = uploads.find((u) => u.error);
+  if (failed) {
+    await photos.remove(paths);
+    throw failed.error;
+  }
   const { error } = await supabase.from("posts").insert({
-    photo_path: path,
+    photo_paths: paths,
     building_id: draft.buildingId,
     coat: draft.coat,
     cat_name: draft.catName,
     health: draft.health,
     fed: draft.fed,
     caption: draft.caption,
+    tags: draft.tags,
   });
   if (error) {
-    await photos.remove([path]);
+    await photos.remove(paths);
     throw error;
   }
 }
 
-export async function deletePost(post: { id: string; photoPath: string }) {
+export async function deletePost(post: { id: string; photoPaths: string[] }) {
   const { error } = await supabase.from("posts").delete().eq("id", post.id);
   if (error) throw error;
-  await photos.remove([post.photoPath]);
+  await photos.remove(post.photoPaths);
 }
 
 export async function setLike(postId: string, liked: boolean) {
   const { error } = liked
     ? await supabase.from("likes").insert({ post_id: postId })
     : await supabase.from("likes").delete().eq("post_id", postId);
+  if (error) throw error;
+}
+
+export async function setFavorite(postId: string, favorited: boolean) {
+  const { error } = favorited
+    ? await supabase.from("favorites").insert({ post_id: postId })
+    : await supabase.from("favorites").delete().eq("post_id", postId);
+  if (error) throw error;
+}
+
+export async function fetchComments(postId: string): Promise<Comment[]> {
+  const { data, error } = await supabase.from("comment_list").select("*").eq("post_id", postId).order("created_at");
+  if (error) throw error;
+  return data.map((row) => ({ id: row.id, body: row.body, createdAt: Date.parse(row.created_at), author: row.author, mine: row.mine }));
+}
+
+export async function addComment(postId: string, body: string) {
+  const { error } = await supabase.from("comments").insert({ post_id: postId, body });
+  if (error) throw error;
+}
+
+export async function deleteComment(id: string) {
+  const { error } = await supabase.from("comments").delete().eq("id", id);
   if (error) throw error;
 }
 
@@ -116,10 +153,10 @@ export async function fetchIsAdmin() {
 export async function fetchReported(): Promise<ReportedPost[]> {
   const { data, error } = await supabase.rpc("reported_posts");
   if (error) throw error;
-  return (data as { id: string; photo_path: string; building_id: string; cat_name: string; caption: string; created_at: string; reasons: string[]; hidden: boolean }[]).map((row) => ({
+  return (data as { id: string; photo_paths: string[]; building_id: string; cat_name: string; caption: string; created_at: string; reasons: string[]; hidden: boolean }[]).map((row) => ({
     id: row.id,
-    photoPath: row.photo_path,
-    photo: photos.getPublicUrl(row.photo_path).data.publicUrl,
+    photoPaths: row.photo_paths,
+    photos: photoUrls(row.photo_paths),
     buildingId: row.building_id,
     catName: row.cat_name,
     caption: row.caption,

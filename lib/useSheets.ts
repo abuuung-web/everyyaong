@@ -8,6 +8,7 @@ export type SheetState =
   | { kind: "upload" }
   | { kind: "login"; thenUpload?: boolean }
   | { kind: "report"; post: Post }
+  | { kind: "comments"; id: string }
   | { kind: "coats" }
   | { kind: "admin" };
 
@@ -63,6 +64,12 @@ export function useSheets() {
     window.history.back();
   }, []);
 
+  const closeAll = useCallback(() => {
+    if (closing.current || !current.current.length) return;
+    closing.current = true;
+    window.history.go(-current.current.length);
+  }, []);
+
   const top = useCallback(() => current.current.at(-1), []);
 
   useEffect(() => {
@@ -79,5 +86,5 @@ export function useSheets() {
     return () => window.removeEventListener("popstate", onPop);
   }, [update]);
 
-  return { sheets, open, replace, close, top };
+  return { sheets, open, replace, close, closeAll, top };
 }

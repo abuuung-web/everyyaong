@@ -36,9 +36,9 @@ export default function MapView({ posts, onSelect }: Props) {
     for (const [id, list] of Map.groupBy(posts, (p) => p.buildingId)) {
       const building = buildingById.get(id)!;
       const button = document.createElement("button");
-      button.setAttribute("aria-label", `${building.name}, 고양이 사진 ${list.length}장`);
+      button.setAttribute("aria-label", `${building.name}, 고양이 글 ${list.length}개`);
       const img = document.createElement("img");
-      img.src = list[0].photo;
+      img.src = list[0].photos[0];
       img.alt = "";
       button.append(img);
       if (list.length > 1) {

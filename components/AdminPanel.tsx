@@ -29,7 +29,9 @@ export default function AdminPanel({ onChange }: { onChange: () => Promise<void>
       {posts?.map((p) => (
         <article key={p.id} className="border-b border-line py-4">
           <div className="flex gap-3">
-            <img src={p.photo} alt="신고된 사진" className="size-28 shrink-0 rounded-xl bg-mist object-cover" />
+            <div className="flex w-28 shrink-0 flex-col gap-2">
+              {p.photos.map((photo) => <img key={photo} src={photo} alt="신고된 사진" className="size-28 rounded-xl bg-mist object-cover" />)}
+            </div>
             <div className="min-w-0 text-sm">
               <p className="text-base font-semibold">{p.catName || `${buildingById.get(p.buildingId)?.name ?? p.buildingId} 고양이`}</p>
               <p className="text-sub">{timeAgo(p.createdAt)} · 신고 {p.reasons.length}건{p.hidden && " · 숨김"}</p>

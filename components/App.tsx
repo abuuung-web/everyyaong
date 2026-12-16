@@ -1,16 +1,18 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { buildingById, REPORT_REASONS, timeAgo, type Coat, type Post } from "@/lib/data";
-import { createPost, deletePost, fetchCoats, fetchIsAdmin, fetchMyName, fetchPosts, reportPost, setLike, signInWithKakao, type NewPost } from "@/lib/api";
+import { createPost, deletePost, fetchCoats, fetchIsAdmin, fetchMyName, fetchPosts, reportPost, setFavorite, setLike, signInWithKakao, type NewPost } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
+import { popularTags, searchPosts } from "@/lib/tags";
 import { useSheets, type SheetState } from "@/lib/useSheets";
 import AdminPanel from "./AdminPanel";
 import CoatPanel from "./CoatPanel";
+import CommentPanel from "./CommentPanel";
 import ListView from "./ListView";
 import MapView from "./MapView";
-import PostCard from "./PostCard";
+import PostCard, { type PostActions } from "./PostCard";
 import UploadForm, { EMPTY_DRAFT, type UploadDraft } from "./UploadForm";
 
-const TABS = ["지도", "건물", "사진"] as const;
+const TABS = ["지도", "건물", "사진", "관심"] as const;
 type Tab = (typeof TABS)[number];
 
 // 카카오 로그인은 페이지를 떠났다 돌아오므로, 올리려던 건물을 잠깐 적어 둔다.
@@ -36,7 +38,7 @@ function Sheet({ title, note, onClose, children }: { title: string; note?: strin
 function Login({ onKakao, onDone, onError }: { onKakao: () => void; onDone: () => void; onError: () => void }) {
   return (
     <div className="space-y-3 p-4">
-      <p className="leading-relaxed">사진을 올리고 좋아요를 누르려면 로그인해 주세요. 글에는 올릴 때 직접 정한 이름이 표시돼요.</p>
+      <p className="leading-relaxed">사진, 댓글, 관심 고양이를 남기려면 로그인해 주세요. 글과 댓글에는 직접 정한 이름이 표시돼요.</p>
       <button
         onClick={() => {
           onKakao();
@@ -75,7 +77,10 @@ export default function App() {
   const [isAdmin, setIsAdmin] = useState(false);
   const [draft, setDraft] = useState<UploadDraft>(EMPTY_DRAFT);
   const [author, setAuthor] = useState("");
-  const { sheets, open, replace, close, top } = useSheets();
+  const [named, setNamed] = useState(false);
+  const [query, setQuery] = useState("");
+  const feed = useRef<HTMLDivElement>(null);
+  const { sheets, open, replace, close, closeAll, top } = useSheets();
 
   const shown = useMemo(() => (coat ? posts.filter((p) => p.coat === coat) : posts), [posts, coat]);
   const select = useCallback((id: string) => open({ kind: "building", id }), [open]);
@@ -108,13 +113,14 @@ export default function App() {
   useEffect(() => {
     if (userId === undefined) return;
     let stale = false;
-    Promise.all([fetchPosts(), fetchCoats(), userId ? fetchIsAdmin() : false, userId ? fetchMyName() : ""]).then(
-      ([all, coatList, admin, name]) => {
+    Promise.all([fetchPosts(), fetchCoats(), userId ? fetchIsAdmin() : false, userId ? fetchMyName() : { name: "", saved: false }]).then(
+      ([all, coatList, admin, me]) => {
         if (stale) return;
         setPosts(all);
         setCoats(coatList);
         setIsAdmin(admin);
-        setAuthor(name);
+        setAuthor(me.name);
+        setNamed(me.saved);
         setLoaded(true);
       },
       () => !stale && setNotice("글을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요."),
@@ -134,6 +140,26 @@ export default function App() {
       setNotice("좋아요를 저장하지 못했어요.");
       refresh();
     }
+  }
+
+  async function favorite(post: Post) {
+    if (!userId) return open({ kind: "login" });
+    const favorited = !post.favorited;
+    setPosts((all) => all.map((p) => (p.id === post.id ? { ...p, favorited } : p)));
+    try {
+      await setFavorite(post.id, favorited);
+    } catch {
+      setNotice("관심 고양이를 저장하지 못했어요.");
+      refresh();
+    }
+  }
+
+  function showTag(tag: string) {
+    setCoat(undefined);
+    setQuery(`#${tag}`);
+    setTab("사진");
+    feed.current?.scrollTo(0, 0);
+    closeAll();
   }
 
   async function remove(post: Post) {
@@ -180,6 +206,7 @@ export default function App() {
   async function add(post: NewPost) {
     await createPost(post);
     await refresh();
+    setNamed(true);
     setDraft(EMPTY_DRAFT);
     setCoat(undefined);
     if (top()?.kind !== "upload") return setNotice("사진을 올렸어요.");
@@ -199,7 +226,18 @@ export default function App() {
   }
 
   const officialCoats = coats.filter((c) => c.official).map((c) => c.name);
-  const card = (p: Post) => <PostCard key={p.id} post={p} onLike={like} onDelete={remove} onReport={startReport} onShare={share} />;
+  const found = searchPosts(shown, query);
+  const favorites = shown.filter((p) => p.favorited);
+  const actions: PostActions = {
+    onLike: like,
+    onFavorite: favorite,
+    onComments: (post) => open({ kind: "comments", id: post.id }),
+    onTag: showTag,
+    onShare: share,
+    onReport: startReport,
+    onDelete: remove,
+  };
+  const card = (p: Post) => <PostCard key={p.id} post={p} actions={actions} />;
 
   function renderSheet(sheet: SheetState) {
     switch (sheet.kind) {
@@ -231,6 +269,7 @@ export default function App() {
           <Sheet key="upload" title="고양이 사진 올리기" onClose={close}>
             <UploadForm
               coats={officialCoats}
+              popularTags={popularTags(posts)}
               draft={draft}
               onDraft={(patch) => setDraft((d) => ({ ...d, ...patch }))}
               onReset={() => setDraft(EMPTY_DRAFT)}
@@ -246,6 +285,22 @@ export default function App() {
             {REPORT_REASONS.map((reason) => (
               <button key={reason} onClick={() => report(sheet.post, reason)} className="block min-h-14 w-full border-b border-line px-4 text-left">{reason}</button>
             ))}
+          </Sheet>
+        );
+      case "comments":
+        return (
+          <Sheet key="comments" title="댓글" onClose={close}>
+            <CommentPanel
+              postId={sheet.id}
+              loggedIn={!!userId}
+              isAdmin={isAdmin}
+              author={author}
+              named={named}
+              onAuthor={setAuthor}
+              onNamed={() => setNamed(true)}
+              onLogin={() => open({ kind: "login" })}
+              onChange={refresh}
+            />
           </Sheet>
         );
       case "coats":
@@ -304,11 +359,30 @@ export default function App() {
         {tab === "지도" && <MapView posts={shown} onSelect={select} />}
         {tab === "건물" && <ListView posts={shown} onSelect={select} />}
         {tab === "사진" && (
-          <div className="h-full overflow-y-auto">
-            {shown.map(card)}
+          <div ref={feed} className="h-full overflow-y-auto">
+            <div className="sticky top-0 z-[1] bg-white p-4 pb-2">
+              <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="한마디나 #태그 찾기" aria-label="글 찾기" className="h-12 w-full rounded-xl bg-mist px-4 text-base" />
+            </div>
+            {found.map(card)}
+            {loaded && found.length === 0 && (
+              <p className="p-8 text-center text-sub">{query.trim() ? `"${query.trim()}"${coat ? ` ${coat}` : ""} 글을 찾지 못했어요.` : coat ? `${coat} 고양이 사진이 아직 없어요.` : "아직 사진이 없어요. 첫 고양이를 올려 주세요."}</p>
+            )}
           </div>
         )}
-        {loaded && tab !== "건물" && shown.length === 0 && (
+        {tab === "관심" && (
+          <div className="h-full overflow-y-auto">
+            {favorites.map(card)}
+            {userId === null ? (
+              <div className="p-8 text-center">
+                <p className="pb-4 text-sub">로그인하면 관심 고양이를 모아 볼 수 있어요.</p>
+                <button onClick={() => open({ kind: "login" })} className="h-12 rounded-xl bg-cheese px-6 font-semibold">로그인</button>
+              </div>
+            ) : (
+              loaded && favorites.length === 0 && <p className="p-8 text-center leading-relaxed text-sub">{coat ? `관심 고양이 중에 ${coat} 고양이는 없어요.` : "아직 관심 고양이가 없어요. 사진 아래 책갈피를 누르면 여기에 모여요."}</p>
+            )}
+          </div>
+        )}
+        {loaded && tab === "지도" && shown.length === 0 && (
           <p className="absolute inset-x-4 top-4 rounded-xl bg-white p-4 text-center shadow">{coat ? `${coat} 고양이 사진이 아직 없어요.` : "아직 사진이 없어요. 첫 고양이를 올려 주세요."}</p>
         )}
       </main>
@@ -319,7 +393,7 @@ export default function App() {
             {t}
           </button>
         ))}
-        <button onClick={() => startUpload()} className="ml-1 h-12 flex-[1.4] rounded-xl bg-cheese font-semibold">사진 올리기</button>
+        <button onClick={() => startUpload()} className="ml-1 h-12 flex-[1.8] rounded-xl bg-cheese font-semibold">사진 올리기</button>
       </nav>
 
       {sheets.map(renderSheet)}
