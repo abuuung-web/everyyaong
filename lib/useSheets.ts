@@ -6,6 +6,7 @@ export type SheetState =
   | { kind: "building"; id: string }
   | { kind: "post"; id: string }
   | { kind: "upload" }
+  | { kind: "edit"; id: string }
   | { kind: "login"; thenUpload?: boolean }
   | { kind: "report"; post: Post }
   | { kind: "comments"; id: string }

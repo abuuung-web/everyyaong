@@ -33,9 +33,11 @@ type Props = {
   author: string;
   onAuthor: (name: string) => void;
   onSubmit: (post: NewPost) => Promise<void>;
+  /** 이미 올린 글을 고칠 때의 사진. 사진은 고칠 수 없어 보여 주기만 한다. */
+  editing?: string[];
 };
 
-export default function UploadForm({ coats, popularTags, draft, onDraft, onReset, author, onAuthor, onSubmit }: Props) {
+export default function UploadForm({ coats, popularTags, draft, onDraft, onReset, author, onAuthor, onSubmit, editing }: Props) {
   const { photos, buildingId, coat, health, fed, catName, caption, tags, tagText } = draft;
   const building = buildingId ? buildingById.get(buildingId) : undefined;
   const [query, setQuery] = useState("");
@@ -43,7 +45,7 @@ export default function UploadForm({ coats, popularTags, draft, onDraft, onReset
   const [placeNote, setPlaceNote] = useState("");
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState("");
-  const [restored, setRestored] = useState(!!(photos.length || coat || health || catName || caption || tags.length));
+  const [restored, setRestored] = useState(!editing && !!(photos.length || coat || health || catName || caption || tags.length));
 
   async function pickPhotos(e: ChangeEvent<HTMLInputElement>) {
     const files = [...(e.target.files ?? [])];
@@ -76,7 +78,7 @@ export default function UploadForm({ coats, popularTags, draft, onDraft, onReset
 
   // 화면 순서대로, 다음에 할 일 하나만 알려 준다.
   const todo =
-    (!photos.length && "사진을 골라 주세요") ||
+    (!editing && !photos.length && "사진을 골라 주세요") ||
     (!building && "위치를 입력해 주세요") ||
     (!coat && "생김새를 골라 주세요") ||
     (!health && "상태를 골라 주세요") ||
@@ -90,7 +92,7 @@ export default function UploadForm({ coats, popularTags, draft, onDraft, onReset
     try {
       await onSubmit({ photos: photos.map((p) => p.blob), buildingId: building.id, coat, catName: catName.trim(), health, fed, caption: caption.trim(), tags: mergeTags(tags, parseTags(tagText), captionTags(caption)), author: author.trim() });
     } catch {
-      setSendError("올리지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.");
+      setSendError(`${editing ? "고치지" : "올리지"} 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.`);
       setSending(false);
     }
   }
@@ -105,6 +107,14 @@ export default function UploadForm({ coats, popularTags, draft, onDraft, onReset
           <button type="button" onClick={() => { onReset(); setRestored(false); }} className="min-h-11 shrink-0 px-5 font-bold">새로 쓰기</button>
         </div>
       )}
+      {editing ? (
+        <div>
+          <div className="-mx-5 flex gap-2 overflow-x-auto px-5 [scrollbar-width:none]">
+            {editing.map((photo, i) => <img key={photo} src={photo} alt={`올린 사진 ${i + 1}`} className={`h-32 shrink-0 rounded-[22px] bg-sand object-cover ${i ? "w-24" : "w-40"}`} />)}
+          </div>
+          <p className="mt-2 text-sm text-sub">사진은 고칠 수 없어요. 바꾸려면 글을 지우고 다시 올려 주세요.</p>
+        </div>
+      ) : (
       <div>
         <div className="-mx-5 flex gap-2 overflow-x-auto px-5 [scrollbar-width:none]">
           {photos.map((photo, i) => (
@@ -127,6 +137,7 @@ export default function UploadForm({ coats, popularTags, draft, onDraft, onReset
         </div>
         {photoError && <p role="alert" className="mt-2 text-sm text-danger">{photoError}</p>}
       </div>
+      )}
 
       <fieldset>
         <legend className="mb-2.5 font-bold">어디서 만났나요?</legend>
@@ -204,16 +215,16 @@ export default function UploadForm({ coats, popularTags, draft, onDraft, onReset
           <p className="mb-2.5 font-bold">태그 <span className="font-normal text-sub">(선택)</span></p>
           <TagInput tags={tags} text={tagText} popular={popularTags} onChange={onDraft} />
         </div>
-        <label className="block">
+        {!editing && <label className="block">
           <span className="mb-2.5 block font-bold">내 이름 <span className="font-normal text-sub">(모두에게 보여요)</span></span>
           <input value={author} onChange={(e) => onAuthor(e.target.value)} maxLength={12} placeholder="예: 공대집사" className={field} />
           <span className="mt-2 block text-sm text-sub">실명 대신 별명을 추천해요. 바꾸면 전에 올린 글에도 적용돼요.</span>
-        </label>
+        </label>}
       </div>
 
       {sendError && <p role="alert" className="text-sm text-danger">{sendError}</p>}
       <div className="sticky bottom-0 z-[1] -mx-5 bg-paper px-5 pb-5 pt-3">
-        <button disabled={!!todo || sending} className={primary}>{todo ? todo : sending ? "올리는 중…" : "올리기"}</button>
+        <button disabled={!!todo || sending} className={primary}>{todo ? todo : editing ? (sending ? "고치는 중…" : "고치기") : sending ? "올리는 중…" : "올리기"}</button>
       </div>
     </form>
   );

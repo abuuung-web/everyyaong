@@ -98,6 +98,15 @@ export async function createPost(draft: NewPost) {
   }
 }
 
+/** 내 글의 사진 외 내용을 고친다. */
+export async function updatePost(id: string, post: Omit<NewPost, "photos" | "author">) {
+  const { error } = await supabase
+    .from("posts")
+    .update({ building_id: post.buildingId, coat: post.coat, cat_name: post.catName, health: post.health, fed: post.fed, caption: post.caption, tags: post.tags })
+    .eq("id", id);
+  if (error) throw error;
+}
+
 export async function deletePost(post: { id: string; photoPaths: string[] }) {
   const { error } = await supabase.from("posts").delete().eq("id", post.id);
   if (error) throw error;

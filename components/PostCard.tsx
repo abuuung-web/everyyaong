@@ -11,6 +11,7 @@ export type PostActions = {
   onShare: (post: Post) => void;
   onReport: (post: Post) => void;
   onDelete: (post: Post) => void;
+  onEdit: (post: Post) => void;
 };
 
 export default function PostCard({ post, actions }: { post: Post; actions: PostActions }) {
@@ -56,7 +57,10 @@ export default function PostCard({ post, actions }: { post: Post; actions: PostA
         <button onClick={() => actions.onComments(post)} className="min-h-11 font-medium">{post.comments ? `댓글 ${post.comments}개` : "댓글 달기"}</button>
         <button onClick={() => actions.onShare(post)} className="min-h-11 font-medium">공유하기</button>
         {post.mine ? (
-          <button onClick={() => actions.onDelete(post)} className="ml-auto min-h-11 text-sm text-danger">내 글 지우기</button>
+          <>
+            <button onClick={() => actions.onEdit(post)} className="ml-auto min-h-11 text-sm">고치기</button>
+            <button onClick={() => actions.onDelete(post)} className="min-h-11 text-sm text-danger">지우기</button>
+          </>
         ) : (
           <button onClick={() => actions.onReport(post)} className="ml-auto min-h-11 text-sm text-sub">신고하기</button>
         )}

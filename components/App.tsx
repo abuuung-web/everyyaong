@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { buildingById, COMMENT_REPORT_REASONS, REPORT_REASONS, timeAgo, type Coat, type Notice, type Post } from "@/lib/data";
-import { createPost, deletePost, fetchCoats, fetchIsAdmin, fetchMyName, fetchNotices, fetchPosts, reportComment, reportPost, setFavorite, setLike, signInWithKakao, type NewPost } from "@/lib/api";
+import { createPost, deletePost, updatePost, fetchCoats, fetchIsAdmin, fetchMyName, fetchNotices, fetchPosts, reportComment, reportPost, setFavorite, setLike, signInWithKakao, type NewPost } from "@/lib/api";
 import { loafCat, sleepingCat } from "@/lib/catArt";
 import { supabase } from "@/lib/supabase";
-import { popularTags, searchPosts } from "@/lib/tags";
+import { captionTags, popularTags, searchPosts } from "@/lib/tags";
 import { useSheets, type SheetState } from "@/lib/useSheets";
 import AdminPanel from "./AdminPanel";
 import CoatPanel from "./CoatPanel";
@@ -102,6 +102,8 @@ export default function App() {
   const [coat, setCoat] = useState<string>();
   const [isAdmin, setIsAdmin] = useState(false);
   const [draft, setDraft] = useState<UploadDraft>(EMPTY_DRAFT);
+  // 고치는 글은 올리던 글과 따로 들고 있어, 고치다 닫아도 쓰던 새 글이 남는다.
+  const [editDraft, setEditDraft] = useState<UploadDraft>(EMPTY_DRAFT);
   const [author, setAuthor] = useState("");
   const [intro, setIntro] = useState(() => !localStorage.getItem(SEEN_INTRO));
   const [named, setNamed] = useState(false);
@@ -244,6 +246,30 @@ export default function App() {
     }
   }
 
+  function startEdit(post: Post) {
+    const inCaption = captionTags(post.caption);
+    setEditDraft({
+      photos: [],
+      buildingId: post.buildingId,
+      coat: post.coat,
+      health: post.health,
+      fed: post.fed,
+      catName: post.catName,
+      caption: post.caption,
+      // 한마디 속 #태그는 한마디를 고치면 함께 바뀌도록 따로 두지 않는다.
+      tags: post.tags.filter((t) => !inCaption.includes(t)),
+      tagText: "",
+    });
+    open({ kind: "edit", id: post.id });
+  }
+
+  async function edit(id: string, post: NewPost) {
+    await updatePost(id, post);
+    await refresh();
+    close();
+    setNotice("글을 고쳤어요.");
+  }
+
   function startReport(post: Post) {
     open(userId ? { kind: "report", post } : { kind: "login" });
   }
@@ -313,6 +339,7 @@ export default function App() {
     onShare: share,
     onReport: startReport,
     onDelete: remove,
+    onEdit: startEdit,
   };
   const card = (p: Post) => <PostCard key={p.id} post={p} actions={actions} />;
 
@@ -356,6 +383,26 @@ export default function App() {
             />
           </Sheet>
         );
+      case "edit": {
+        const post = posts.find((p) => p.id === sheet.id);
+        return (
+          <Sheet key="edit" title="내 글 고치기" onClose={close}>
+            {post && (
+              <UploadForm
+                coats={officialCoats}
+                popularTags={popularTags(posts)}
+                draft={editDraft}
+                onDraft={(patch) => setEditDraft((d) => ({ ...d, ...patch }))}
+                onReset={() => {}}
+                author={author}
+                onAuthor={setAuthor}
+                onSubmit={(next) => edit(post.id, next)}
+                editing={post.photos}
+              />
+            )}
+          </Sheet>
+        );
+      }
       case "report":
         return (
           <Sheet key="report" title="어떤 점이 문제인가요?" onClose={close}>
