@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { buildingById, COMMENT_REPORT_REASONS, REPORT_REASONS, timeAgo, type Coat, type Post } from "@/lib/data";
-import { createPost, deletePost, fetchCoats, fetchIsAdmin, fetchMyName, fetchPosts, reportComment, reportPost, setFavorite, setLike, signInWithKakao, type NewPost } from "@/lib/api";
+import { buildingById, COMMENT_REPORT_REASONS, REPORT_REASONS, timeAgo, type Coat, type Notice, type Post } from "@/lib/data";
+import { createPost, deletePost, fetchCoats, fetchIsAdmin, fetchMyName, fetchNotices, fetchPosts, reportComment, reportPost, setFavorite, setLike, signInWithKakao, type NewPost } from "@/lib/api";
 import { loafCat, sleepingCat } from "@/lib/catArt";
 import { supabase } from "@/lib/supabase";
 import { popularTags, searchPosts } from "@/lib/tags";
@@ -12,6 +12,7 @@ import CommentPanel from "./CommentPanel";
 import Intro from "./Intro";
 import ListView from "./ListView";
 import MapView from "./MapView";
+import NoticeBoard from "./NoticeBoard";
 import PostCard, { type PostActions } from "./PostCard";
 import SearchField from "./SearchField";
 import { CatFace, Icon, Logo, pill, primary, quiet, Tail } from "./ui";
@@ -24,6 +25,19 @@ type Tab = (typeof TABS)[number];
 const RESUME_UPLOAD = "resumeUpload";
 // 소개 화면을 이미 본 휴대폰인지 적어 둔다.
 const SEEN_INTRO = "seenIntro";
+// 마지막으로 읽은 공지. 새 공지가 올라오면 지도 위 공지 아이콘에 점을 찍는다.
+const READ_NOTICE = "readNotice";
+// 탭마다 마지막으로 본 소식의 시각. 그보다 새 소식이 오면 탭 이름 옆에 점을 찍는다.
+const SEEN_TABS = "seenTabs";
+const POST_TABS: Tab[] = ["지도", "건물", "사진"];
+
+function loadSeenTabs(): Partial<Record<Tab, number>> {
+  const saved = localStorage.getItem(SEEN_TABS);
+  if (saved) return JSON.parse(saved);
+  // 처음 온 사람에게는 모든 글이 새것이라 점을 찍지 않는다.
+  const now = Date.now();
+  return Object.fromEntries(TABS.map((t) => [t, now]));
+}
 
 function Sheet({ title, note, art, onClose, children }: { title: string; note?: string; art?: string; onClose: () => void; children: ReactNode }) {
   return (
@@ -81,6 +95,9 @@ export default function App() {
     new URLSearchParams(window.location.search).has("error") ? "로그인하지 못했어요. 다시 시도해 주세요." : "",
   );
   const [tab, setTab] = useState<Tab>("지도");
+  const [notices, setNotices] = useState<Notice[]>();
+  const [readNotice, setReadNotice] = useState(() => localStorage.getItem(READ_NOTICE));
+  const [seen, setSeen] = useState(loadSeenTabs);
   const [coats, setCoats] = useState<Coat[]>([]);
   const [coat, setCoat] = useState<string>();
   const [isAdmin, setIsAdmin] = useState(false);
@@ -105,6 +122,50 @@ export default function App() {
       setNotice("글을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.");
     }
   }, []);
+
+  const loadNotices = useCallback(() => fetchNotices().then(setNotices, () => setNotice("공지를 불러오지 못했어요.")), []);
+
+  useEffect(() => {
+    fetchNotices().then(setNotices, () => {});
+  }, []);
+
+  function openNotices() {
+    const id = notices?.[0]?.id;
+    if (id) {
+      localStorage.setItem(READ_NOTICE, id);
+      setReadNotice(id);
+    }
+    open({ kind: "notices" });
+  }
+
+  // 탭마다 가장 최근 소식의 시각. 내가 올린 글은 새 소식으로 치지 않는다.
+  const latest = useMemo(() => {
+    const post = Math.max(0, ...posts.filter((p) => !p.mine).map((p) => p.createdAt));
+    return { 지도: post, 건물: post, 사진: post, 관심: 0 } satisfies Record<Tab, number>;
+  }, [posts]);
+
+  const markSeen = useCallback((...tabs: Tab[]) => {
+    setSeen((old) => {
+      const next = { ...old };
+      // 지도, 건물, 사진은 같은 글을 보여 주므로 한 곳에서 보면 함께 본 것으로 한다.
+      const all = tabs.flatMap((t) => (POST_TABS.includes(t) ? POST_TABS : [t]));
+      for (const t of all) next[t] = Math.max(old[t] ?? 0, latest[t]);
+      localStorage.setItem(SEEN_TABS, JSON.stringify(next));
+      return next;
+    });
+  }, [latest]);
+
+  function goTab(next: Tab) {
+    markSeen(tab, next);
+    setTab(next);
+  }
+
+  // 보던 탭에서 앱을 닫거나 다른 앱으로 가면, 그 탭의 소식은 본 것으로 한다.
+  useEffect(() => {
+    const leave = () => document.visibilityState === "hidden" && markSeen(tab);
+    document.addEventListener("visibilitychange", leave);
+    return () => document.removeEventListener("visibilitychange", leave);
+  }, [markSeen, tab]);
 
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((_event, session) => {
@@ -167,7 +228,7 @@ export default function App() {
   function showTag(tag: string) {
     setCoat(undefined);
     setQuery(`#${tag}`);
-    setTab("사진");
+    goTab("사진");
     feed.current?.scrollTo(0, 0);
     closeAll();
   }
@@ -241,6 +302,7 @@ export default function App() {
   }
 
   const officialCoats = coats.filter((c) => c.official).map((c) => c.name);
+  const unreadNotice = !!notices?.length && notices[0].id !== readNotice;
   const found = searchPosts(shown, query);
   const favorites = shown.filter((p) => p.favorited);
   const actions: PostActions = {
@@ -332,6 +394,12 @@ export default function App() {
             </div>
           </Sheet>
         );
+      case "notices":
+        return (
+          <Sheet key="notices" title="공지" onClose={close}>
+            <NoticeBoard notices={notices} isAdmin={isAdmin} onChange={loadNotices} />
+          </Sheet>
+        );
       case "coats":
         return (
           <Sheet key="coats" title="외형 제안" note="좋아요를 많이 받은 이름은 관리자가 정식 분류로 넣어요" onClose={close}>
@@ -367,6 +435,7 @@ export default function App() {
           <h1 className="text-[30px] font-bold leading-[1.28]">{tab === "지도" ? <Logo className="w-[132px]" /> : tab}</h1>
           {userId !== undefined && (
             <div className="flex gap-2">
+            {isAdmin && userId && <button onClick={openNotices} className={pill()}>공지</button>}
             {isAdmin && userId && <button onClick={() => open({ kind: "admin" })} className={pill()}>관리</button>}
             <button onClick={() => (userId ? logout() : open({ kind: "login" }))} className={quiet}>
               {userId ? "로그아웃" : "로그인"}
@@ -388,7 +457,15 @@ export default function App() {
       <main className="relative min-h-0 flex-1">
         {tab === "지도" && (
           <div className="h-full px-2">
-            <div className="h-full overflow-hidden rounded-[30px]"><MapView posts={shown} onSelect={select} /></div>
+            <div className="relative isolate h-full overflow-hidden rounded-[30px]">
+              <MapView posts={shown} onSelect={select} />
+              {!!notices?.length && (
+                <button onClick={openNotices} aria-label={unreadNotice ? "새 공지 보기" : "공지 보기"} className="absolute right-3 top-3 z-[1001] flex size-11 items-center justify-center rounded-full border-[1.2px] border-ink bg-paper">
+                  <Icon name="megaphone" />
+                  {unreadNotice && <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-core" />}
+                </button>
+              )}
+            </div>
           </div>
         )}
         {tab === "건물" && <ListView posts={shown} onSelect={select} />}
@@ -411,21 +488,24 @@ export default function App() {
                 <p className="mb-5 mt-3 leading-relaxed text-sub">
                   {!userId ? "로그인하면 관심 고양이를 모아 볼 수 있어요." : coat ? `관심 고양이 중에 ${coat} 고양이는 없어요.` : <>사진 아래 책갈피를 누르면<br />그 고양이가 여기에 모여요.</>}
                 </p>
-                {userId ? <button onClick={() => setTab("사진")} className={pill()}>사진 둘러보기</button> : <button onClick={() => open({ kind: "login" })} className={pill()}>로그인</button>}
+                {userId ? <button onClick={() => goTab("사진")} className={pill()}>사진 둘러보기</button> : <button onClick={() => open({ kind: "login" })} className={pill()}>로그인</button>}
               </div>
             )}
             <Link href="/privacy" className="flex min-h-11 items-center justify-center pb-4 text-sm text-sub underline">개인정보 처리방침 · 회원 탈퇴</Link>
           </div>
         )}
         {loaded && tab === "지도" && shown.length === 0 && (
-          <p className="absolute inset-x-6 top-4 rounded-3xl border-[1.2px] border-ink bg-paper p-4 text-center">{coat ? `${coat} 고양이 사진이 아직 없어요.` : "아직 사진이 없어요. 첫 고양이를 올려 주세요."}</p>
+          <p className={`absolute inset-x-6 top-4 rounded-3xl border-[1.2px] border-ink bg-paper p-4 text-center`}>{coat ? `${coat} 고양이 사진이 아직 없어요.` : "아직 사진이 없어요. 첫 고양이를 올려 주세요."}</p>
         )}
       </main>
 
       <nav className="flex items-center pb-[max(1rem,env(safe-area-inset-bottom))] pl-2 pr-3 pt-3">
         {TABS.map((t) => (
-          <button key={t} aria-current={tab === t ? "page" : undefined} onClick={() => setTab(t)} className={`relative h-[52px] flex-1 ${tab === t ? "font-bold" : "text-sub"}`}>
-            {t}
+          <button key={t} aria-current={tab === t ? "page" : undefined} onClick={() => goTab(t)} className={`relative h-[52px] flex-1 ${tab === t ? "font-bold" : "text-sub"}`}>
+            <span className="relative">
+              {t}
+              {tab !== t && latest[t] > (seen[t] ?? 0) && <span aria-label="새 소식" className="absolute -right-2 top-0 size-[7px] rounded-full bg-core" />}
+            </span>
             {tab === t && <Tail className="absolute -bottom-1 left-1/2 w-[18px] -translate-x-1/2" />}
           </button>
         ))}

@@ -68,3 +68,21 @@ export function timeAgo(time: number) {
 export function distance(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
   return Math.hypot((a.lat - b.lat) * 111_000, (a.lng - b.lng) * 90_200);
 }
+
+/** 대화방 메시지. 글, 사진, 또는 둘 다 담긴다. */
+export type ChatMessage = {
+  id: string;
+  body: string;
+  photo: string | null;
+  /** 대화방에 바로 보여 주는 작은 사진. */
+  thumb: string | null;
+  photoPath: string | null;
+  createdAt: number;
+  author: string | null;
+  mine: boolean;
+  hidden: boolean;
+};
+
+export type ReportedChat = ReportedComment & { photo: string | null; photoPath: string | null };
+
+export type Notice = { id: string; title: string; body: string; createdAt: number };

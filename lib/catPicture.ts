@@ -30,7 +30,7 @@ const LOOK = {
   젖소: { base: WHITE, marks: patch(LEFT, BLACK) + patch(RIGHT, BLACK) + patch(BODY, BLACK), bg: "#bfe0c8", eye: "#5b8a3f" },
   올블랙: { base: BLACK, marks: "", bg: "#c9d4ee", eye: "#e8c93f" },
   올화이트: { base: WHITE, marks: "", bg: "#9fc3b1", eye: "#4f8fc0" },
-  치즈태비: { base: ORANGE, marks: stripes(RUST), bg: "#d5dff0", eye: "#6a8a35" },
+  치즈화이트: { base: ORANGE, marks: muzzle + patch(LEFT, WHITE), bg: "#d5dff0", eye: "#6a8a35" },
   고등어화이트: { base: GRAY, marks: stripes(DARK) + muzzle, bg: "#f2e2a6", eye: "#5f9a58" },
 };
 

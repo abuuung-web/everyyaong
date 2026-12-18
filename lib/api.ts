@@ -1,4 +1,4 @@
-import { buildingById, type Coat, type Comment, type Health, type Post, type ReportedComment, type ReportedPost } from "./data";
+import { buildingById, type ChatMessage, type Coat, type Comment, type Health, type Notice, type Post, type ReportedChat, type ReportedComment, type ReportedPost } from "./data";
 import { resize } from "./resize";
 import { supabase } from "./supabase";
 
@@ -111,6 +111,9 @@ export async function deleteAccount() {
   const mine = await supabase.from("posts").select("photo_paths").eq("user_id", auth.session.user.id);
   if (mine.error) throw mine.error;
   await removePhotos(mine.data.flatMap((row) => row.photo_paths));
+  const chats = await supabase.from("chat_list").select("photo_path").eq("mine", true).not("photo_path", "is", null);
+  if (chats.error) throw chats.error;
+  await removePhotos(chats.data.map((row) => row.photo_path));
   const { error } = await supabase.rpc("delete_my_account");
   if (error) throw error;
   await supabase.auth.signOut({ scope: "local" });
@@ -179,6 +182,123 @@ export async function proposeCoat(name: string, description: string) {
   if (error) return "제안을 보내지 못했어요. 다시 시도해 주세요.";
 }
 
+// 대화방. 새 메시지 알림은 실시간으로 받고, 내용은 chat_list 뷰에서 읽는다.
+
+export const CHAT_PAGE = 50;
+
+type ChatRow = { id: string; body: string; photo_path: string | null; created_at: string; author: string | null; mine: boolean; hidden: boolean };
+
+const toChat = (row: ChatRow): ChatMessage => ({
+  id: row.id,
+  body: row.body,
+  photo: row.photo_path && photoUrls([row.photo_path])[0],
+  thumb: row.photo_path && photoUrls([thumbPath(row.photo_path)])[0],
+  photoPath: row.photo_path,
+  createdAt: Date.parse(row.created_at),
+  author: row.author,
+  mine: row.mine,
+  hidden: row.hidden,
+});
+
+/** 최근 메시지를 오래된 것부터. before를 주면 그보다 앞선 메시지를 읽는다. */
+export async function fetchChat(before?: number): Promise<ChatMessage[]> {
+  let query = supabase.from("chat_list").select("*").order("created_at", { ascending: false }).limit(CHAT_PAGE);
+  if (before) query = query.lt("created_at", new Date(before).toISOString());
+  const { data, error } = await query;
+  if (error) throw error;
+  return (data as ChatRow[]).map(toChat).reverse();
+}
+
+export async function fetchChatMessage(id: string) {
+  const { data, error } = await supabase.from("chat_list").select("*").eq("id", id).maybeSingle();
+  if (error) throw error;
+  return data && toChat(data as ChatRow);
+}
+
+export async function sendChat(body: string, photo?: Blob) {
+  const path = photo && `${crypto.randomUUID()}.jpg`;
+  if (photo && path) {
+    const uploads = await Promise.all([
+      photos.upload(path, photo, UPLOAD),
+      photos.upload(thumbPath(path), await resize(photo, 480), UPLOAD),
+    ]);
+    const failed = uploads.find((u) => u.error);
+    if (failed) {
+      await removePhotos([path]);
+      throw failed.error;
+    }
+  }
+  const { error } = await supabase.from("chat_messages").insert({ body, photo_path: path ?? null });
+  if (error) {
+    if (path) await removePhotos([path]);
+    throw error;
+  }
+}
+
+export async function deleteChat(message: { id: string; photoPath: string | null }) {
+  const { error } = await supabase.from("chat_messages").delete().eq("id", message.id);
+  if (error) throw error;
+  if (message.photoPath) await removePhotos([message.photoPath]);
+}
+
+export async function reportChat(messageId: string, reason: string) {
+  const { error } = await supabase.from("chat_reports").insert({ message_id: messageId, reason });
+  // 23505: 이미 신고한 메시지.
+  if (error && error.code !== "23505") throw error;
+}
+
+/** 대화방에 메시지가 오가면 알려 준다. 연결이 (다시) 될 때마다 onConnect가 불려 놓친 메시지를 채운다. */
+export function subscribeChat(handlers: { onInsert: (id: string) => void; onDelete: (id: string) => void; onConnect: () => void }) {
+  const channel = supabase
+    .channel("chat")
+    .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_messages" }, (change) => handlers.onInsert(change.new.id))
+    .on("postgres_changes", { event: "DELETE", schema: "public", table: "chat_messages" }, (change) => handlers.onDelete(change.old.id))
+    .subscribe((status) => {
+      if (status === "SUBSCRIBED") handlers.onConnect();
+    });
+  return () => {
+    supabase.removeChannel(channel);
+  };
+}
+
+/** 대화방에 마지막 메시지가 온 시각. 없으면 0. */
+export async function fetchLatestChatTime() {
+  const { data, error } = await supabase.from("chat_list").select("created_at").order("created_at", { ascending: false }).limit(1);
+  if (error) throw error;
+  return data[0] ? Date.parse(data[0].created_at) : 0;
+}
+
+/** 새 메시지가 온 시각을 알려 준다. 함께 탭의 새 소식 점에 쓴다. */
+export function subscribeChatTimes(onMessage: (time: number) => void) {
+  const channel = supabase
+    .channel("chat-times")
+    .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_messages" }, (change) => onMessage(Date.parse(change.new.created_at)))
+    .subscribe();
+  return () => {
+    supabase.removeChannel(channel);
+  };
+}
+
+// 공지. 누구나 읽고, 쓰기·고치기·지우기는 관리자만 된다(DB에서 확인한다).
+
+export async function fetchNotices(): Promise<Notice[]> {
+  const { data, error } = await supabase.from("notices").select("id, title, body, created_at").order("created_at", { ascending: false }).limit(100);
+  if (error) throw error;
+  return data.map((row) => ({ id: row.id, title: row.title, body: row.body, createdAt: Date.parse(row.created_at) }));
+}
+
+export async function saveNotice(notice: { id?: string; title: string; body: string }) {
+  const { error } = notice.id
+    ? await supabase.from("notices").update({ title: notice.title, body: notice.body }).eq("id", notice.id)
+    : await supabase.from("notices").insert({ title: notice.title, body: notice.body });
+  if (error) throw error;
+}
+
+export async function deleteNotice(id: string) {
+  const { error } = await supabase.from("notices").delete().eq("id", id);
+  if (error) throw error;
+}
+
 // 아래는 관리자만 쓸 수 있다. 권한은 DB에서 확인한다.
 
 export async function fetchIsAdmin() {
@@ -215,6 +335,22 @@ export async function fetchReportedComments(): Promise<ReportedComment[]> {
 
 export async function clearCommentReports(commentId: string) {
   const { error } = await supabase.rpc("clear_comment_reports", { target: commentId });
+  if (error) throw error;
+}
+
+export async function fetchReportedChats(): Promise<ReportedChat[]> {
+  const { data, error } = await supabase.rpc("reported_chats");
+  if (error) throw error;
+  return (data as (Omit<ReportedChat, "createdAt" | "photo" | "photoPath"> & { created_at: string; photo_path: string | null })[]).map(({ created_at, photo_path, ...row }) => ({
+    ...row,
+    createdAt: Date.parse(created_at),
+    photo: photo_path && photoUrls([photo_path])[0],
+    photoPath: photo_path,
+  }));
+}
+
+export async function clearChatReports(messageId: string) {
+  const { error } = await supabase.rpc("clear_chat_reports", { target: messageId });
   if (error) throw error;
 }
 

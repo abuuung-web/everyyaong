@@ -22,6 +22,7 @@ const ICONS = {
   send: "M12 19V5.5M6.5 11L12 5.5l5.5 5.5",
   left: "M14.5 5.5L8 12l6.5 6.5",
   right: "M9.5 5.5L16 12l-6.5 6.5",
+  megaphone: "M4.5 10v4h3l7 4V6l-7 4zM7.5 14l1.2 4.5h2.3l-1-4M17.5 9.5a3.5 3.5 0 010 5",
 };
 
 export function Icon({ name, filled, className = "size-[22px]" }: { name: keyof typeof ICONS; filled?: boolean; className?: string }) {

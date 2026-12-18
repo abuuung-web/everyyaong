@@ -10,6 +10,7 @@ export type SheetState =
   | { kind: "report"; post: Post }
   | { kind: "comments"; id: string }
   | { kind: "reportComment"; id: string }
+  | { kind: "notices" }
   | { kind: "coats" }
   | { kind: "admin" };
 
