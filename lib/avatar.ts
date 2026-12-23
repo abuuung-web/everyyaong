@@ -1,7 +1,7 @@
 const COLORS = ["var(--color-core)", "var(--color-terra)", "var(--color-rose)", "var(--color-lav)"];
 
 /**
- * 프로필 사진이 없는 사람의 기본 그림: 이름으로 정해지는 좌우 대칭 무늬와 색. 이름이 같으면 늘 같다.
+ * 프로필 사진이 없는 사람의 기본 그림: 이름으로 정해지는 바탕색과 그 위의 밝은 좌우 대칭 무늬. 이름이 같으면 늘 같다.
  * cells는 5×5 칸 가운데 칠할 칸의 [x, y].
  */
 export function defaultAvatar(name: string) {
