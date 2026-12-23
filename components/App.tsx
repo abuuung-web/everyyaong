@@ -753,7 +753,7 @@ export default function App() {
                   {named && author ? (
                     <>
                       <span className="pl-8">{author} 님</span>
-                      <button onClick={() => setNameDraft(author)} aria-label="이름 바꾸기" className="flex h-11 w-8 items-center justify-start pl-1"><Pencil /></button>
+                      <button onClick={() => setNameDraft(author)} aria-label="이름 바꾸기" className="flex h-11 w-8 items-center justify-start pl-1"><Pencil className="size-4" /></button>
                     </>
                   ) : (
                     <button onClick={() => setNameDraft(author)} className="min-h-11 underline">이름 정하기</button>
