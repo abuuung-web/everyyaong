@@ -63,6 +63,8 @@ export type Post = {
   traits: string[];
   /** 오늘 "봤어요"를 남긴 사람 수와 내가 남겼는지. */
   seenToday: number;
+  /** 그 가운데 건물 가까이에서 남긴 사람 수. */
+  seenOnSite: number;
   seenByMe: boolean;
   /** 글을 올린 때와 "봤어요" 가운데 가장 최근 시각. */
   lastSeen: number;

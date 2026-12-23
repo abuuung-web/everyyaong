@@ -29,6 +29,21 @@ type Tab = (typeof TABS)[number];
 const RESUME_UPLOAD = "resumeUpload";
 // 소개 화면을 이미 본 휴대폰인지 적어 둔다.
 const SEEN_INTRO = "seenIntro";
+/** 건물에서 이만큼(m) 안에 있으면 현장에서 본 것으로 친다. 실내에서는 위치가 흔들려 넉넉히 둔다. */
+const ON_SITE = 150;
+
+/** 지금 그 건물 가까이에 있는지. 위치 권한을 이미 허락한 사람만 확인하고, 아니면 묻지 않고 넘어간다. */
+async function isNear(buildingId: string) {
+  const allowed = await navigator.permissions?.query({ name: "geolocation" }).then((p) => p.state === "granted", () => false);
+  if (!allowed) return false;
+  return new Promise<boolean>((done) =>
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => done(distance({ lat: coords.latitude, lng: coords.longitude }, buildingById.get(buildingId)!) <= ON_SITE),
+      () => done(false),
+      { enableHighAccuracy: true, timeout: 5_000, maximumAge: 60_000 },
+    ),
+  );
+}
 // 마지막으로 읽은 공지. 새 공지가 올라오면 지도 위 공지 아이콘에 점을 찍는다.
 const READ_NOTICE = "readNotice";
 // 탭마다 마지막으로 본 소식의 시각. 그보다 새 소식이 오면 탭 이름 옆에 점을 찍는다.
@@ -284,7 +299,9 @@ export default function App() {
     const seenByMe = !post.seenByMe;
     setPosts((all) => all.map((p) => (p.id === post.id ? { ...p, seenByMe, seenToday: p.seenToday + (seenByMe ? 1 : -1) } : p)));
     try {
-      await setSeenToday(post.id, seenByMe);
+      const onSite = seenByMe && (await isNear(post.buildingId));
+      await setSeenToday(post.id, seenByMe, onSite);
+      if (onSite) setNotice("현장에서 본 것으로 남겼어요.");
       refresh();
     } catch {
       setNotice("저장하지 못했어요. 다시 시도해 주세요.");

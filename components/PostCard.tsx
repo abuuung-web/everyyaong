@@ -112,7 +112,7 @@ export default function PostCard({ post, sameCat, inCat, inAuthor, isAdmin, repo
         ) : (
           <button onClick={() => actions.onLink(post)} className="mt-1 min-h-11 text-sm text-sub underline">전에 올라온 고양이와 묶기</button>
         ))}
-      <p className="mt-2 text-sm text-sub">{post.seenToday ? `오늘 ${post.seenToday}명이 봤어요` : `마지막으로 본 때: ${timeAgo(post.lastSeen)}`}</p>
+      <p className="mt-2 text-sm text-sub">{post.seenToday ? `오늘 ${post.seenToday}명이 봤어요${post.seenOnSite ? ` (현장에서 ${post.seenOnSite}명)` : ""}` : `마지막으로 본 때: ${timeAgo(post.lastSeen)}`}</p>
       {reports ? (
         // 관리자에게만: 누르면 신고 확인 창으로 간다.
         <button onClick={actions.onAdmin} className="mt-3 flex w-full items-center justify-between gap-3 rounded-[20px] bg-rose p-4 text-left text-sm">

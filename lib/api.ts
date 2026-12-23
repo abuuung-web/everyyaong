@@ -59,6 +59,7 @@ export async function fetchPosts(): Promise<Post[]> {
       tags: row.tags,
       traits: row.traits,
       seenToday: row.seen_today,
+      seenOnSite: row.seen_on_site,
       seenByMe: row.seen_by_me,
       lastSeen: Date.parse(row.last_seen),
       createdAt: Date.parse(row.created_at),
@@ -131,9 +132,9 @@ export async function deletePost(post: { id: string; photoPaths: string[] }) {
   await removePhotos(post.photoPaths);
 }
 
-export async function setSeenToday(postId: string, seen: boolean) {
+export async function setSeenToday(postId: string, seen: boolean, onSite = false) {
   const { error } = seen
-    ? await supabase.from("sightings").insert({ post_id: postId })
+    ? await supabase.from("sightings").insert({ post_id: postId, on_site: onSite })
     // DB와 같이 한국 시간(UTC+9)으로 오늘 날짜를 센다.
     : await supabase.from("sightings").delete().eq("post_id", postId).eq("seen_on", new Date(Date.now() + 9 * 3_600_000).toISOString().slice(0, 10));
   if (error && error.code !== "23505") throw error;
