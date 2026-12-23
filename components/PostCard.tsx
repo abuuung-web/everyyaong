@@ -26,6 +26,9 @@ export type PostActions = {
   /** 전에 올라온 고양이를 골라 이 글을 묶는다. */
   onLink: (post: Post) => void;
   onZoom: (photos: string[], index: number) => void;
+  /** 사진 한 장을 관심 사진에 담거나 뺀다. */
+  onSavePhoto: (post: Post, index: number) => void;
+  photoSaved: (path: string) => boolean;
 };
 
 type Props = {
@@ -51,8 +54,9 @@ export default function PostCard({ post, sameCat, inCat, inAuthor, isAdmin, repo
   return (
     <article className="px-5 pb-3 pt-2 [article+&]:mt-3 [article+&]:border-t-[10px] [article+&]:border-sand [article+&]:pt-6">
       <Photos
-        items={post.photos.map((url, i) => ({ url, alt: `${building.name}에서 만난 ${post.coat} 고양이${post.photos.length > 1 ? `, ${i + 1}번째 사진` : ""}` }))}
+        items={post.photos.map((url, i) => ({ url, saved: actions.photoSaved(post.photoPaths[i]), alt: `${building.name}에서 만난 ${post.coat} 고양이${post.photos.length > 1 ? `, ${i + 1}번째 사진` : ""}` }))}
         onZoom={(i) => actions.onZoom(post.photos, i)}
+        onSave={(i) => actions.onSavePhoto(post, i)}
       />
       <header className="mt-4 flex items-start justify-between gap-3">
         <div className="min-w-0">

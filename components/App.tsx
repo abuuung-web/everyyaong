@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, Fragment } from "react";
 import { BADGES, buildingById, BUILDINGS, COMMENT_REPORT_REASONS, distance, REPORT_REASONS, timeAgo, type Cat, type Coat, type Notice, type Post } from "@/lib/data";
-import { createPost, deletePost, fetchReported, fetchReportedComments, linkPost, unlinkPost, setSeenToday, fetchMyOnSite, saveMyAvatar, saveMyName, updatePost, fetchCoats, fetchIsAdmin, fetchMyName, fetchNotices, fetchPosts, reportComment, reportPost, setFavorite, setLike, signInWithKakao, type NewPost } from "@/lib/api";
+import { fetchPhotoFavorites, setPhotoFavorite, createPost, deletePost, fetchReported, fetchReportedComments, linkPost, unlinkPost, setSeenToday, fetchMyOnSite, saveMyAvatar, saveMyName, updatePost, fetchCoats, fetchIsAdmin, fetchMyName, fetchNotices, fetchPosts, reportComment, reportPost, setFavorite, setLike, signInWithKakao, type NewPost } from "@/lib/api";
 import { loafCat, sleepingCat } from "@/lib/catArt";
 import { supabase } from "@/lib/supabase";
 import { captionTags, popularTags, searchPosts } from "@/lib/tags";
@@ -29,7 +29,6 @@ type Tab = (typeof TABS)[number];
 // 카카오 로그인은 페이지를 떠났다 돌아오므로, 올리려던 건물을 잠깐 적어 둔다.
 const RESUME_UPLOAD = "resumeUpload";
 // 소개 화면을 이미 본 휴대폰인지 적어 둔다.
-const FAVORITE_VIEW = "favoriteView";
 const SEEN_INTRO = "seenIntro";
 /** 건물에서 이만큼(m) 안에 있으면 현장에서 본 것으로 친다. 실내에서는 위치가 흔들려 넉넉히 둔다. */
 const ON_SITE = 150;
@@ -168,7 +167,7 @@ export default function App() {
   const [author, setAuthor] = useState("");
   const [intro, setIntro] = useState(() => !localStorage.getItem(SEEN_INTRO));
   // 관심 탭은 작은 사진 목록이 기본이고, 큰 사진으로 보는 갤러리를 고를 수 있다.
-  const [gallery, setGallery] = useState(() => localStorage.getItem(FAVORITE_VIEW) === "gallery");
+  const [savedPhotos, setSavedPhotos] = useState<{ postId: string; path: string }[]>([]);
   const [named, setNamed] = useState(false);
   const [query, setQuery] = useState("");
   const feed = useRef<HTMLDivElement>(null);
@@ -286,6 +285,16 @@ export default function App() {
     return () => data.subscription.unsubscribe();
   }, [open]);
 
+  // 관심 사진은 사람마다 달라서 로그인 상태가 바뀌면 다시 불러온다.
+  useEffect(() => {
+    if (userId === undefined) return;
+    let stale = false;
+    (userId ? fetchPhotoFavorites() : Promise.resolve([])).then((list) => stale || setSavedPhotos(list), () => {});
+    return () => {
+      stale = true;
+    };
+  }, [userId]);
+
   // 좋아요와 내 글 여부가 사람마다 달라서 로그인 상태가 바뀌면 다시 불러온다.
   useEffect(() => {
     if (userId === undefined) return;
@@ -330,6 +339,19 @@ export default function App() {
     } catch {
       setNotice("관심 고양이를 저장하지 못했어요.");
       refresh();
+    }
+  }
+
+  async function savePhoto(post: Post, index: number) {
+    if (!userId) return open({ kind: "login" });
+    const path = post.photoPaths[index];
+    const saved = !savedPhotos.some((s) => s.path === path);
+    setSavedPhotos((all) => (saved ? [{ postId: post.id, path }, ...all] : all.filter((s) => s.path !== path)));
+    try {
+      await setPhotoFavorite(post.id, path, saved);
+    } catch {
+      setNotice("관심 사진을 저장하지 못했어요.");
+      fetchPhotoFavorites().then(setSavedPhotos, () => {});
     }
   }
 
@@ -551,7 +573,12 @@ export default function App() {
   const officialCoats = coats.filter((c) => c.official).map((c) => c.name);
   const unreadNotice = !!notices?.length && notices[0].id !== readNotice;
   const found = searchPosts(shown, query);
-  const favorites = shown.filter((p) => p.favorited);
+  // 관심 사진: 지워진 글이나 빠진 사진은 건너뛰고, 고른 외형만 보여 준다.
+  const photoFavorites = savedPhotos.flatMap(({ postId, path }) => {
+    const post = shown.find((p) => p.id === postId);
+    const index = post ? post.photoPaths.indexOf(path) : -1;
+    return post && index >= 0 ? [{ post, index }] : [];
+  });
   /** 관심 고양이 한 줄: 작은 사진, 이름, 건물, 마지막으로 본 때. 누르면 그 글이 열린다. */
   const favoriteRow = (p: Post) => (
     <li key={p.id}>
@@ -572,6 +599,8 @@ export default function App() {
   const actions: PostActions = {
     onLike: like,
     onFavorite: favorite,
+    onSavePhoto: savePhoto,
+    photoSaved: (path) => savedPhotos.some((s) => s.path === path),
     onComments: (post) => open({ kind: "comments", id: post.id }),
     onTag: showTag,
     onShare: share,
@@ -903,34 +932,22 @@ export default function App() {
         )}
         {tab === "관심" && (
           <div className="h-full overflow-y-auto">
-            {favorites.length > 0 && (
-              <div role="group" aria-label="보기 방식" className="flex justify-end gap-2 px-5 pb-3">
-                {(["목록", "갤러리"] as const).map((view) => (
-                  <button
-                    key={view}
-                    aria-pressed={gallery === (view === "갤러리")}
-                    onClick={() => {
-                      setGallery(view === "갤러리");
-                      localStorage.setItem(FAVORITE_VIEW, view === "갤러리" ? "gallery" : "list");
-                    }}
-                    className={pill(gallery === (view === "갤러리"))}
-                  >
-                    {view}
+            <ul className="grid grid-cols-3 gap-1 px-5 pb-5">
+              {photoFavorites.map(({ post, index }) => (
+                <li key={post.photoPaths[index]}>
+                  <button onClick={() => open({ kind: "post", id: post.id })} aria-label={`${post.catName || `${buildingById.get(post.buildingId)?.name ?? ""} 고양이`} 사진, 글 열기`} className="block aspect-square w-full overflow-hidden rounded-[14px] -outline-offset-4">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={post.photos[index]} loading="lazy" alt="" className="h-full w-full bg-sand object-cover" />
                   </button>
-                ))}
-              </div>
-            )}
-            {gallery ? favorites.map(card) : (
-              <ul className="space-y-2 px-5 pb-5">
-                {favorites.map(favoriteRow)}
-              </ul>
-            )}
-            {loaded && favorites.length === 0 && (
+                </li>
+              ))}
+            </ul>
+            {loaded && photoFavorites.length === 0 && (
               <div className="flex flex-col items-center px-7 pb-8 text-center">
                 <div className="-mb-4 w-[240px] max-w-[65%]" dangerouslySetInnerHTML={{ __html: sleepingCat }} />
-                <h2 className="text-[26px] font-bold leading-[1.28]">다시 보고 싶은<br />고양이를 모아요</h2>
+                <h2 className="text-[26px] font-bold leading-[1.28]">다시 보고 싶은<br />사진을 모아요</h2>
                 <p className="mb-5 mt-3 leading-relaxed text-sub">
-                  {!userId ? "로그인하면 관심 고양이를 모아 볼 수 있어요." : coat ? `관심 고양이 중에 ${coat} 고양이는 없어요.` : <>사진 아래 책갈피를 누르면<br />그 고양이가 여기에 모여요.</>}
+                  {!userId ? "로그인하면 관심 사진을 모아 볼 수 있어요." : coat ? `관심 사진 중에 ${coat} 고양이는 없어요.` : <>사진 위 별을 누르면<br />그 사진이 여기에 모여요.</>}
                 </p>
                 {userId ? <button onClick={() => goTab("사진")} className={pill()}>사진 둘러보기</button> : <button onClick={() => open({ kind: "login" })} className={pill()}>로그인</button>}
               </div>

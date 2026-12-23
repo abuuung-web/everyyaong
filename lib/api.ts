@@ -213,6 +213,21 @@ export async function setFavorite(catId: string, favorited: boolean) {
   if (error) throw error;
 }
 
+/** 내가 모은 관심 사진. 가장 최근에 담은 것이 앞이다. */
+export async function fetchPhotoFavorites(): Promise<{ postId: string; path: string }[]> {
+  const { data, error } = await supabase.from("photo_favorites").select("post_id, path").order("created_at", { ascending: false });
+  if (error) throw error;
+  return data.map((row) => ({ postId: row.post_id, path: row.path }));
+}
+
+/** 관심 사진은 사진 한 장 단위로 저장한다. */
+export async function setPhotoFavorite(postId: string, path: string, saved: boolean) {
+  const { error } = saved
+    ? await supabase.from("photo_favorites").insert({ post_id: postId, path })
+    : await supabase.from("photo_favorites").delete().eq("post_id", postId).eq("path", path);
+  if (error) throw error;
+}
+
 export async function fetchComments(postId: string): Promise<Comment[]> {
   const { data, error } = await supabase.from("comment_list").select("*").eq("post_id", postId).order("created_at");
   if (error) throw error;
