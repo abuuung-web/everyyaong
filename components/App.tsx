@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, Fragment } from "react";
 import { buildingById, COMMENT_REPORT_REASONS, REPORT_REASONS, timeAgo, type Cat, type Coat, type Notice, type Post } from "@/lib/data";
 import { createPost, deletePost, linkPost, unlinkPost, setSeenToday, updatePost, fetchCoats, fetchIsAdmin, fetchMyName, fetchNotices, fetchPosts, reportComment, reportPost, setFavorite, setLike, signInWithKakao, type NewPost } from "@/lib/api";
 import { loafCat, sleepingCat } from "@/lib/catArt";
@@ -147,12 +147,18 @@ export default function App() {
     fetchNotices().then(setNotices, () => {});
   }, []);
 
-  // 잘됐다는 알림은 몇 초 뒤 저절로 닫는다. 실패 알림은 놓치지 않게 눌러서 닫는다.
+  // 닫는 중인 알림. 사라지는 움직임(globals.css의 .notice-*)이 끝날 때에 맞춰 지운다.
+  // 잘됐다는 알림은 잠시 뒤 저절로 사라지고, 실패 알림은 놓치지 않게 눌러서 닫는다.
+  const [leaving, setLeaving] = useState("");
   useEffect(() => {
-    if (!notice || notice.includes("못했어요")) return;
-    const timer = setTimeout(() => setNotice(""), 3500);
+    const closing = leaving === notice;
+    if (!notice || (!closing && notice.includes("못했어요"))) return;
+    const timer = setTimeout(() => {
+      setNotice("");
+      setLeaving("");
+    }, closing ? 250 : 3800);
     return () => clearTimeout(timer);
-  }, [notice]);
+  }, [notice, leaving]);
 
   function openNotices() {
     const id = notices?.[0]?.id;
@@ -411,6 +417,7 @@ export default function App() {
     onSeen: markSighting,
     onSameCat: startSameCat,
     onCat: (post) => open({ kind: "cat", id: post.catId }),
+    onAuthor: (post) => open({ kind: "author", id: post.authorKey }),
     onUnlink: unlink,
     onLink: (post) => open({ kind: "link", id: post.id }),
     onZoom: (photos, index) => open({ kind: "viewer", photos, index }),
@@ -490,6 +497,15 @@ export default function App() {
           <Sheet key="cat" title={catName(sheet.id) || "같은 고양이"} note={list.length ? `이 고양이를 만난 글 ${list.length}개` : undefined} onClose={close}>
             {list.map((p) => <PostCard key={p.id} post={p} sameCat={sameCat(p)} inCat isAdmin={isAdmin} actions={actions} />)}
             {loaded && list.length === 0 && <p className="px-5 pb-8 text-sub">지워졌거나 볼 수 없는 고양이예요.</p>}
+          </Sheet>
+        );
+      }
+      case "author": {
+        const list = posts.filter((p) => p.authorKey === sheet.id);
+        return (
+          <Sheet key="author" title={list[0]?.author ? `${list[0].author}님의 글` : "올린 글"} note={list.length ? `올린 글 ${list.length}개` : undefined} onClose={close}>
+            {list.map((p) => <PostCard key={p.id} post={p} sameCat={sameCat(p)} inAuthor isAdmin={isAdmin} actions={actions} />)}
+            {loaded && list.length === 0 && <p className="px-5 pb-8 text-sub">지워졌거나 볼 수 없는 글이에요.</p>}
           </Sheet>
         );
       }
@@ -666,12 +682,17 @@ export default function App() {
       </nav>
 
       {intro && !userId && !sheets.some((s) => s.kind !== "login") && <Intro onStart={start} onLogin={() => open({ kind: "login" })} />}
-      {sheets.map(renderSheet)}
+      {/* 같은 종류의 창이 겹쳐 열릴 수 있어(게시자 → 고양이 → 게시자) 쌓인 자리로 구분한다. */}
+      {sheets.map((sheet, i) => <Fragment key={i}>{renderSheet(sheet)}</Fragment>)}
       <Confirm />
       {notice && (
-        <div role="alert" className="absolute inset-x-4 bottom-24 z-20 flex items-center justify-between rounded-[28px] bg-ink pl-5 text-paper">
+        <div
+          key={notice}
+          role="alert"
+          className={`${leaving === notice ? "notice-leaving" : notice.includes("못했어요") ? "notice" : "notice-auto"} absolute inset-x-4 bottom-24 z-20 flex items-center justify-between rounded-[28px] bg-ink pl-5 text-paper`}
+        >
           <p className="py-3">{notice}</p>
-          <button onClick={() => setNotice("")} className="min-h-11 shrink-0 px-5 font-bold">확인</button>
+          <button onClick={() => setLeaving(notice)} className="min-h-11 shrink-0 px-5 font-bold">확인</button>
         </div>
       )}
     </div>

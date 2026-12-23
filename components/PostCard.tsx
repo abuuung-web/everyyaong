@@ -17,6 +17,8 @@ export type PostActions = {
   onSameCat: (post: Post) => void;
   /** 같은 고양이로 묶인 글을 모아 본다. */
   onCat: (post: Post) => void;
+  /** 게시자의 글을 모아 본다. */
+  onAuthor: (post: Post) => void;
   /** 잘못 묶인 글을 묶음에서 뺀다. */
   onUnlink: (post: Post) => void;
   /** 전에 올라온 고양이를 골라 이 글을 묶는다. */
@@ -30,11 +32,13 @@ type Props = {
   sameCat: { count: number; name: string };
   /** 고양이 모아 보기 안에서는 모아 보기 버튼을 숨긴다. */
   inCat?: boolean;
+  /** 게시자의 글 모음 안에서는 이름을 눌러 다시 여는 길을 숨긴다. */
+  inAuthor?: boolean;
   isAdmin: boolean;
   actions: PostActions;
 };
 
-export default function PostCard({ post, sameCat, inCat, isAdmin, actions }: Props) {
+export default function PostCard({ post, sameCat, inCat, inAuthor, isAdmin, actions }: Props) {
   const building = buildingById.get(post.buildingId)!;
   const inCaption = captionTags(post.caption);
   const showTag = (tag: string) => actions.onTag(tag.replace("#", "").toLowerCase());
@@ -49,7 +53,13 @@ export default function PostCard({ post, sameCat, inCat, isAdmin, actions }: Pro
       <header className="mt-4 flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h3 className="text-xl font-bold leading-snug">{post.catName || sameCat.name || `${building.name} 고양이`}</h3>
-          <p className="mt-0.5 text-sm text-sub">{[building.name, timeAgo(post.createdAt), post.author].filter(Boolean).join(" · ")}</p>
+          <p className="mt-0.5 text-sm text-sub">
+            {building.name} · {timeAgo(post.createdAt)}
+            {post.author && " · "}
+            {post.author && (inAuthor ? post.author : (
+              <button onClick={() => actions.onAuthor(post)} aria-label={`${post.author}님이 올린 글 보기`} className="-my-3 py-3 font-medium text-ink underline decoration-line underline-offset-4">{post.author}</button>
+            ))}
+          </p>
         </div>
         <div className="flex shrink-0 gap-2">
           <button onClick={() => actions.onLike(post)} aria-pressed={post.liked} aria-label={`좋아요 ${post.likes}개`} className={pill(post.liked)}>

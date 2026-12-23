@@ -74,6 +74,8 @@ export type Post = {
   mine: boolean;
   hidden: boolean;
   author: string | null;
+  /** 게시자를 구분하는 값. 이름은 겹칠 수 있어 이 값으로 글을 모은다. */
+  authorKey: string;
 };
 
 export type Comment = { id: string; body: string; createdAt: number; author: string | null; mine: boolean; hidden: boolean };

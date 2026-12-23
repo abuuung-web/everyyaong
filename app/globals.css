@@ -150,3 +150,14 @@ h3 {
 .bg-olive :focus-visible {
   outline-color: var(--color-core);
 }
+
+/* 알림 바: 부드럽게 나타나고 사라진다. 잘됐다는 알림은 잠시 머문 뒤 저절로 사라진다. */
+@keyframes notice-in {
+  from { opacity: 0; transform: translateY(8px); }
+}
+@keyframes notice-out {
+  to { opacity: 0; transform: translateY(8px); }
+}
+.notice { animation: notice-in 0.25s ease-out; }
+.notice-auto { animation: notice-in 0.25s ease-out, notice-out 0.4s ease-in 3.4s forwards; }
+.notice-leaving { animation: notice-out 0.25s ease-in forwards; }

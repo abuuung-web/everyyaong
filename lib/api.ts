@@ -69,6 +69,7 @@ export async function fetchPosts(): Promise<Post[]> {
       mine: row.mine,
       hidden: row.hidden,
       author: row.author,
+      authorKey: row.author_key,
     }));
 }
 
