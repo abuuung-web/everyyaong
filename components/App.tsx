@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, Fragment } from "react";
 import { BADGES, buildingById, BUILDINGS, COMMENT_REPORT_REASONS, distance, REPORT_REASONS, timeAgo, type Cat, type Coat, type Notice, type Post } from "@/lib/data";
-import { createPost, deletePost, fetchReported, fetchReportedComments, linkPost, unlinkPost, setSeenToday, fetchMyOnSite, updatePost, fetchCoats, fetchIsAdmin, fetchMyName, fetchNotices, fetchPosts, reportComment, reportPost, setFavorite, setLike, signInWithKakao, type NewPost } from "@/lib/api";
+import { createPost, deletePost, fetchReported, fetchReportedComments, linkPost, unlinkPost, setSeenToday, fetchMyOnSite, saveMyAvatar, updatePost, fetchCoats, fetchIsAdmin, fetchMyName, fetchNotices, fetchPosts, reportComment, reportPost, setFavorite, setLike, signInWithKakao, type NewPost } from "@/lib/api";
 import { loafCat, sleepingCat } from "@/lib/catArt";
 import { supabase } from "@/lib/supabase";
 import { captionTags, popularTags, searchPosts } from "@/lib/tags";
@@ -19,7 +19,7 @@ import NoticeBoard from "./NoticeBoard";
 import PhotoViewer from "./PhotoViewer";
 import PostCard, { type PostActions } from "./PostCard";
 import SearchField from "./SearchField";
-import { CatFace, Icon, Logo, Medal, pill, primary, quiet, Tail } from "./ui";
+import { Avatar, CatFace, Icon, Logo, Medal, pill, primary, quiet, Tail } from "./ui";
 import UploadForm, { EMPTY_DRAFT, type UploadDraft } from "./UploadForm";
 
 const TABS = ["지도", "건물", "사진", "관심"] as const;
@@ -139,6 +139,8 @@ export default function App() {
   const [me, setMe] = useState<{ lat: number; lng: number; n: number }>();
   const [locating, setLocating] = useState(false);
   // 내가 현장에서 본 날 수. "오늘 봤어요"를 남기면 글을 다시 불러오므로 그때 함께 센다.
+  const [myAvatar, setMyAvatar] = useState<string | null>(null);
+  const [savingAvatar, setSavingAvatar] = useState(false);
   const [myDays, setMyDays] = useState<number>();
   useEffect(() => {
     if (!userId) return;
@@ -281,7 +283,7 @@ export default function App() {
   useEffect(() => {
     if (userId === undefined) return;
     let stale = false;
-    Promise.all([fetchPosts(), fetchCoats(), userId ? fetchIsAdmin() : false, userId ? fetchMyName() : { name: "", saved: false }]).then(
+    Promise.all([fetchPosts(), fetchCoats(), userId ? fetchIsAdmin() : false, userId ? fetchMyName() : { name: "", saved: false, avatar: null }]).then(
       ([all, coatList, admin, me]) => {
         if (stale) return;
         setPosts(all);
@@ -289,6 +291,7 @@ export default function App() {
         setIsAdmin(admin);
         setAuthor(me.name);
         setNamed(me.saved);
+        setMyAvatar(me.avatar);
         setLoaded(true);
       },
       () => !stale && setNotice("글을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요."),
@@ -357,6 +360,18 @@ export default function App() {
       setNotice(`${cat.name || `${cat.coat} 고양이`}와 묶었어요.`);
     } catch {
       setNotice("묶지 못했어요. 다시 시도해 주세요.");
+    }
+  }
+
+  async function changeAvatar(photo: Blob | null) {
+    setSavingAvatar(true);
+    try {
+      setMyAvatar(await saveMyAvatar(photo));
+      refresh();
+    } catch {
+      setNotice("프로필 사진을 바꾸지 못했어요. JPG나 PNG 사진으로 다시 시도해 주세요.");
+    } finally {
+      setSavingAvatar(false);
     }
   }
 
@@ -692,11 +707,25 @@ export default function App() {
       case "badges": {
         const days = myDays ?? 0;
         return (
-          <Sheet key="badges" title="내 배지" onClose={close}>
+          <Sheet key="badges" title="내 프로필" onClose={close}>
             {/* 고양이 글과 헷갈리지 않게, 내 기록은 보랏빛 판에 메달로 보여 준다. */}
             <div className="mx-5 flex flex-col items-center rounded-[28px] bg-lav px-5 pb-5 pt-6 text-center">
-              <Medal level={Math.max(myLevel, 1)} got={myLevel > 0} className="size-20" />
-              {author && <p className="mt-3 text-sm font-medium">{author} 님</p>}
+              <span className="relative">
+                <Avatar name={author} src={myAvatar} className="size-24 border-[1.2px] border-ink" />
+                {myLevel > 0 && <Medal level={myLevel} className="absolute -bottom-1 -right-2 size-9" />}
+              </span>
+              {named ? (
+                <div className="mt-3 flex flex-wrap justify-center gap-2">
+                  <label className={`${pill()} relative cursor-pointer bg-paper focus-within:outline-[2.5px] focus-within:outline-offset-2 focus-within:outline-ink ${savingAvatar ? "opacity-50" : ""}`}>
+                    {savingAvatar ? "올리는 중…" : myAvatar ? "사진 바꾸기" : "프로필 사진 올리기"}
+                    <input type="file" accept="image/*" disabled={savingAvatar} onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; if (file) changeAvatar(file); }} className="absolute inset-0 cursor-pointer opacity-0" aria-label="프로필 사진 고르기" />
+                  </label>
+                  {myAvatar && <button disabled={savingAvatar} onClick={() => changeAvatar(null)} className={`${pill()} bg-paper`}>기본 그림으로</button>}
+                </div>
+              ) : (
+                <p className="mt-3 text-sm">글이나 댓글을 쓰면서 이름을 정하면 프로필 사진을 올릴 수 있어요.</p>
+              )}
+              {named && author && <p className="mt-3 text-sm font-medium">{author} 님</p>}
               <p className="text-[22px] font-bold leading-[1.3]">{myLevel ? BADGES[myLevel - 1].name : "아직 배지가 없어요"}</p>
               <p className="mt-1 text-sm">현장에서 본 날 <b>{days}일</b></p>
               {nextBadge && (
@@ -800,10 +829,10 @@ export default function App() {
           <div className="h-full overflow-y-auto">
             {userId && myDays !== undefined && (
               <button onClick={() => open({ kind: "badges" })} className="mx-5 mb-5 mt-1 flex w-[calc(100%-2.5rem)] items-center gap-3 rounded-[22px] bg-lav py-3 pl-3 pr-4 text-left">
-                <Medal level={Math.max(myLevel, 1)} got={myLevel > 0} className="size-12" />
+                <Avatar name={author} src={myAvatar} className="size-12 border-[1.2px] border-ink" />
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[13px] font-medium">내 배지</span>
-                  <span className="block font-bold">{myLevel ? BADGES[myLevel - 1].name : "아직 배지가 없어요"}</span>
+                  <span className="block text-[13px] font-medium">내 프로필</span>
+                  <span className="block truncate font-bold">{named && author ? `${author} · ` : ""}{myLevel ? BADGES[myLevel - 1].name : "아직 배지가 없어요"}</span>
                   <span className="block text-sm">{nextBadge ? `다음 배지까지 ${nextBadge.days - myDays}일` : "모든 배지를 받았어요"}</span>
                 </span>
                 <Icon name="right" className="size-5" />

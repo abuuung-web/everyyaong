@@ -1,7 +1,7 @@
 import { buildingById, timeAgo, type Post } from "@/lib/data";
 import { captionTags, splitCaption } from "@/lib/tags";
 import Photos from "./Photos";
-import { Badge, healthColor, Icon, pill, round } from "./ui";
+import { Avatar, Badge, healthColor, Icon, pill, round } from "./ui";
 
 export type PostActions = {
   onLike: (post: Post) => void;
@@ -60,6 +60,7 @@ export default function PostCard({ post, sameCat, inCat, inAuthor, isAdmin, repo
           <p className="mt-0.5 text-sm text-sub">
             {building.name} · {timeAgo(post.createdAt)}
             {post.author && " · "}
+            {post.author && <Avatar name={post.author} src={post.authorAvatar} className="mr-1 size-5" />}
             {post.author && (inAuthor ? post.author : (
               <button onClick={() => actions.onAuthor(post)} aria-label={`${post.author}님이 올린 글 보기`} className="-my-3 py-3 font-medium text-ink underline decoration-line underline-offset-4">{post.author}</button>
             ))}

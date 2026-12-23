@@ -1,4 +1,5 @@
 import { catFace } from "@/lib/catArt";
+import { defaultAvatar } from "@/lib/avatar";
 import { BADGES } from "@/lib/data";
 
 // 여러 화면이 함께 쓰는 모양.
@@ -104,6 +105,18 @@ export function Medal({ level, got = true, className }: { level: number; got?: b
   return (
     <span className={`flex shrink-0 items-center justify-center rounded-full ${BADGE_LOOKS[level - 1].chip} ${got ? "" : "opacity-35"} ${className}`}>
       <Bow level={level} className="size-[58%]" />
+    </span>
+  );
+}
+
+/** 프로필 그림. 올린 사진이 없으면 이름으로 정한 고양이 얼굴을 그린다. */
+export function Avatar({ name, src, className }: { name: string; src?: string | null; className: string }) {
+  // eslint-disable-next-line @next/next/no-img-element
+  if (src) return <img src={src} alt="" className={`inline-block shrink-0 rounded-full bg-sand object-cover align-middle ${className}`} />;
+  const { coat, back } = defaultAvatar(name);
+  return (
+    <span aria-hidden className={`inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full align-middle ${back} ${className}`}>
+      <CatFace coat={coat} className="size-[78%]" />
     </span>
   );
 }

@@ -80,9 +80,11 @@ export type Post = {
   authorKey: string;
   /** 올린 사람의 인증 배지 단계. 0이면 없음, 1부터 BADGES의 차례. */
   authorLevel: number;
+  /** 올린 사람의 프로필 사진. 없으면 이름으로 기본 그림을 만든다. */
+  authorAvatar: string | null;
 };
 
-export type Comment = { id: string; body: string; createdAt: number; author: string | null; authorLevel: number; mine: boolean; hidden: boolean };
+export type Comment = { id: string; body: string; createdAt: number; author: string | null; authorLevel: number; authorAvatar: string | null; mine: boolean; hidden: boolean };
 
 /** 인증 배지. 현장에서 "오늘 봤어요"를 남긴 날 수로 받는다. 기준을 바꾸면 DB의 feed, comment_list도 함께 바꾼다. */
 export const BADGES = [

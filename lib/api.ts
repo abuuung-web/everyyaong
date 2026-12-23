@@ -72,15 +72,34 @@ export async function fetchPosts(): Promise<Post[]> {
       author: row.author,
       authorKey: row.author_key,
       authorLevel: row.author_level,
+      authorAvatar: row.author_avatar && photoUrls([row.author_avatar])[0],
     }));
 }
 
 /** 글과 댓글에 표시할 내 이름. 정한 적이 없으면(saved: false) 카카오 닉네임을 제안한다. */
 export async function fetchMyName() {
-  const { data } = await supabase.from("profiles").select("name").maybeSingle();
-  if (data) return { name: data.name as string, saved: true };
+  const { data } = await supabase.from("profiles").select("name, avatar_path").maybeSingle();
+  if (data) return { name: data.name as string, saved: true, avatar: data.avatar_path ? photoUrls([data.avatar_path])[0] : null };
   const { data: auth } = await supabase.auth.getSession();
-  return { name: String(auth.session?.user.user_metadata.name ?? "").trim().slice(0, 12), saved: false };
+  return { name: String(auth.session?.user.user_metadata.name ?? "").trim().slice(0, 12), saved: false, avatar: null };
+}
+
+/** 내 프로필 사진을 바꾼다. null이면 사진을 빼고 기본 그림으로 돌아간다. 이름을 정한 뒤에 쓸 수 있다. */
+export async function saveMyAvatar(photo: Blob | null) {
+  const mine = await supabase.from("profiles").select("user_id, avatar_path").single();
+  if (mine.error) throw mine.error;
+  const path = photo && `${crypto.randomUUID()}.jpg`;
+  if (path) {
+    const { error } = await photos.upload(path, await resize(photo, 240), UPLOAD);
+    if (error) throw error;
+  }
+  const { error } = await supabase.from("profiles").update({ avatar_path: path }).eq("user_id", mine.data.user_id);
+  if (error) {
+    if (path) await photos.remove([path]);
+    throw error;
+  }
+  if (mine.data.avatar_path) await photos.remove([mine.data.avatar_path]);
+  return path ? photoUrls([path])[0] : null;
 }
 
 export async function saveMyName(name: string) {
@@ -159,6 +178,8 @@ export async function deleteAccount() {
   const chats = await supabase.from("chat_list").select("photo_path").eq("mine", true).not("photo_path", "is", null);
   if (chats.error) throw chats.error;
   await removePhotos(chats.data.map((row) => row.photo_path));
+  const profile = await supabase.from("profiles").select("avatar_path").maybeSingle();
+  if (profile.data?.avatar_path) await photos.remove([profile.data.avatar_path]);
   const { error } = await supabase.rpc("delete_my_account");
   if (error) throw error;
   await supabase.auth.signOut({ scope: "local" });
@@ -195,7 +216,7 @@ export async function setFavorite(catId: string, favorited: boolean) {
 export async function fetchComments(postId: string): Promise<Comment[]> {
   const { data, error } = await supabase.from("comment_list").select("*").eq("post_id", postId).order("created_at");
   if (error) throw error;
-  return data.map((row) => ({ id: row.id, body: row.body, createdAt: Date.parse(row.created_at), author: row.author, authorLevel: row.author_level, mine: row.mine, hidden: row.hidden }));
+  return data.map((row) => ({ id: row.id, body: row.body, createdAt: Date.parse(row.created_at), author: row.author, authorLevel: row.author_level, authorAvatar: row.author_avatar && photoUrls([row.author_avatar])[0], mine: row.mine, hidden: row.hidden }));
 }
 
 export async function addComment(postId: string, body: string) {
