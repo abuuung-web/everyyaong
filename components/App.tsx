@@ -422,6 +422,8 @@ export default function App() {
   const unreadNotice = !!notices?.length && notices[0].id !== readNotice;
   const found = searchPosts(shown, query);
   const favorites = shown.filter((p) => p.favorited);
+  // 신고 확인 창에서 넘어온 글이나 댓글이면 그 창으로 돌아가고, 아니면 새로 연다.
+  const openAdmin = () => (sheets.at(-2)?.kind === "admin" ? close() : open({ kind: "admin" }));
   const actions: PostActions = {
     onLike: like,
     onFavorite: favorite,
@@ -434,8 +436,7 @@ export default function App() {
     onSeen: markSighting,
     onSameCat: startSameCat,
     onCat: (post) => open({ kind: "cat", id: post.catId }),
-    // 신고 확인 창에서 넘어온 글이면 그 창으로 돌아가고, 아니면 새로 연다.
-    onAdmin: () => (sheets.at(-2)?.kind === "admin" ? close() : open({ kind: "admin" })),
+    onAdmin: openAdmin,
     onAuthor: (post) => open({ kind: "author", id: post.authorKey }),
     onUnlink: unlink,
     onLink: (post) => open({ kind: "link", id: post.id }),
@@ -560,6 +561,7 @@ export default function App() {
               loggedIn={!!userId}
               isAdmin={isAdmin}
               reports={reported.comments}
+              onAdmin={openAdmin}
               author={author}
               named={named}
               onAuthor={setAuthor}
