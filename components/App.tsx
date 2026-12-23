@@ -19,7 +19,7 @@ import NoticeBoard from "./NoticeBoard";
 import PhotoViewer from "./PhotoViewer";
 import PostCard, { type PostActions } from "./PostCard";
 import SearchField from "./SearchField";
-import { Badge, CatFace, Icon, Logo, pill, primary, quiet, Tail } from "./ui";
+import { CatFace, Icon, Logo, Medal, pill, primary, quiet, Tail } from "./ui";
 import UploadForm, { EMPTY_DRAFT, type UploadDraft } from "./UploadForm";
 
 const TABS = ["지도", "건물", "사진", "관심"] as const;
@@ -689,22 +689,43 @@ export default function App() {
             <AdminPanel onChange={refresh} onPost={(id) => open({ kind: "post", id, review: true })} onComments={(id) => open({ kind: "comments", id })} />
           </Sheet>
         );
-      case "badges":
+      case "badges": {
+        const days = myDays ?? 0;
         return (
-          <Sheet key="badges" title="내 배지" note={`현장에서 본 날 ${myDays ?? 0}일`} onClose={close}>
-            <ul className="space-y-2 px-5">
+          <Sheet key="badges" title="내 배지" onClose={close}>
+            {/* 고양이 글과 헷갈리지 않게, 내 기록은 보랏빛 판에 메달로 보여 준다. */}
+            <div className="mx-5 flex flex-col items-center rounded-[28px] bg-lav px-5 pb-5 pt-6 text-center">
+              <Medal level={Math.max(myLevel, 1)} got={myLevel > 0} className="size-20" />
+              {author && <p className="mt-3 text-sm font-medium">{author} 님</p>}
+              <p className="text-[22px] font-bold leading-[1.3]">{myLevel ? BADGES[myLevel - 1].name : "아직 배지가 없어요"}</p>
+              <p className="mt-1 text-sm">현장에서 본 날 <b>{days}일</b></p>
+              {nextBadge && (
+                <>
+                  <div role="progressbar" aria-valuemin={0} aria-valuemax={nextBadge.days} aria-valuenow={days} aria-label="다음 배지까지" className="mt-4 h-2.5 w-full overflow-hidden rounded-full bg-paper">
+                    <div className="h-full rounded-full bg-ink" style={{ width: `${(days / nextBadge.days) * 100}%` }} />
+                  </div>
+                  <p className="mt-2 text-sm">&lsquo;{nextBadge.name}&rsquo;까지 {nextBadge.days - days}일 남았어요</p>
+                </>
+              )}
+            </div>
+            <ul className="px-5 pt-3">
               {BADGES.map((b, i) => (
-                <li key={b.name} className={`flex min-h-[60px] items-center justify-between gap-3 rounded-[22px] px-4 ${i < myLevel ? "bg-sand" : "border-[1.2px] border-line"}`}>
-                  <span className="-ml-1.5"><Badge level={i + 1} /></span>
-                  <span className="text-sm text-sub">{i < myLevel ? "받았어요" : `${b.days}일 · ${b.days - (myDays ?? 0)}일 남았어요`}</span>
+                <li key={b.name} className="flex min-h-[64px] items-center gap-3 border-b border-line last:border-b-0">
+                  <Medal level={i + 1} got={i < myLevel} className="size-10" />
+                  <span className="min-w-0 flex-1">
+                    <span className={`block font-bold ${i < myLevel ? "" : "text-sub"}`}>{b.name}</span>
+                    <span className="block text-sm text-sub">현장에서 본 날 {b.days}일</span>
+                  </span>
+                  <span className={`text-sm ${i < myLevel ? "font-bold" : "text-sub"}`}>{i < myLevel ? "받았어요" : `${b.days - days}일 남음`}</span>
                 </li>
               ))}
             </ul>
-            <p className="px-5 pb-8 pt-5 text-sm leading-relaxed text-sub">
+            <p className="px-5 pb-8 pt-4 text-sm leading-relaxed text-sub">
               고양이가 있는 건물 가까이에서 &ldquo;오늘 봤어요&rdquo;를 누른 날을 세요. 하루에 여러 마리를 봐도 하루로 세요. 지도의 내 위치 버튼을 눌러 위치를 허락해야 현장에서 본 것으로 남아요.
             </p>
           </Sheet>
         );
+      }
       case "login":
         return (
           <Sheet key="login" title={"이름을 정하고\n함께 남겨요"} art={loafCat} onClose={close}>
@@ -778,11 +799,12 @@ export default function App() {
         {tab === "관심" && (
           <div className="h-full overflow-y-auto">
             {userId && myDays !== undefined && (
-              <button onClick={() => open({ kind: "badges" })} className="mx-5 mb-4 mt-1 flex min-h-[60px] w-[calc(100%-2.5rem)] items-center gap-2 rounded-[22px] bg-sand px-4 text-left">
+              <button onClick={() => open({ kind: "badges" })} className="mx-5 mb-5 mt-1 flex w-[calc(100%-2.5rem)] items-center gap-3 rounded-[22px] bg-lav py-3 pl-3 pr-4 text-left">
+                <Medal level={Math.max(myLevel, 1)} got={myLevel > 0} className="size-12" />
                 <span className="min-w-0 flex-1">
-                  <span className="font-bold">내 배지</span>
-                  {myLevel ? <Badge level={myLevel} /> : <span className="pl-2 text-sm text-sub">아직 없어요</span>}
-                  <span className="mt-0.5 block text-sm text-sub">{nextBadge ? `다음 배지까지 ${nextBadge.days - myDays}일` : "모든 배지를 받았어요"}</span>
+                  <span className="block text-[13px] font-medium">내 배지</span>
+                  <span className="block font-bold">{myLevel ? BADGES[myLevel - 1].name : "아직 배지가 없어요"}</span>
+                  <span className="block text-sm">{nextBadge ? `다음 배지까지 ${nextBadge.days - myDays}일` : "모든 배지를 받았어요"}</span>
                 </span>
                 <Icon name="right" className="size-5" />
               </button>

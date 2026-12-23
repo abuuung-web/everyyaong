@@ -78,17 +78,32 @@ const BADGE_LOOKS = [
   { chip: "border-[1.2px] border-ink bg-ink text-paper", icon: `${BOW_LOW}${CROWN}`, fill: "var(--color-core)" },
 ];
 
+function Bow({ level, className }: { level: number; className: string }) {
+  const { icon, fill } = BADGE_LOOKS[level - 1];
+  return (
+    <svg aria-hidden viewBox="0 0 24 24" className={`shrink-0 ${className}`} fill={fill} stroke={fill === "none" ? "currentColor" : fill} strokeWidth="1.6" strokeLinejoin="round">
+      <path d={icon} />
+    </svg>
+  );
+}
+
 /** 이름 옆의 인증 배지. 단계가 없으면 아무것도 그리지 않는다. */
 export function Badge({ level }: { level: number }) {
   const badge = BADGES[level - 1];
-  const look = BADGE_LOOKS[level - 1];
   if (!badge) return null;
   return (
-    <span className={`ml-1.5 inline-flex items-center gap-1 rounded-full py-[3px] pl-1.5 pr-2 align-middle text-[12px] font-bold leading-none ${look.chip}`}>
-      <svg aria-hidden viewBox="0 0 24 24" className="size-4 shrink-0" fill={look.fill} stroke={look.fill === "none" ? "currentColor" : look.fill} strokeWidth="1.6" strokeLinejoin="round">
-        <path d={look.icon} />
-      </svg>
+    <span className={`ml-1.5 inline-flex items-center gap-1 rounded-full py-[3px] pl-1.5 pr-2 align-middle text-[12px] font-bold leading-none ${BADGE_LOOKS[level - 1].chip}`}>
+      <Bow level={level} className="size-4" />
       {badge.name}
+    </span>
+  );
+}
+
+/** 내 배지 화면에 쓰는 동그란 메달. 아직 받지 못한 것은 흐리게 그린다. */
+export function Medal({ level, got = true, className }: { level: number; got?: boolean; className: string }) {
+  return (
+    <span className={`flex shrink-0 items-center justify-center rounded-full ${BADGE_LOOKS[level - 1].chip} ${got ? "" : "opacity-35"} ${className}`}>
+      <Bow level={level} className="size-[58%]" />
     </span>
   );
 }
