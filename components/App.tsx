@@ -734,7 +734,7 @@ export default function App() {
             {/* 고양이 글과 헷갈리지 않게, 내 기록은 보랏빛 판에 메달로 보여 준다. */}
             <div className="mx-5 flex flex-col items-center rounded-[28px] bg-lav px-5 pb-5 pt-6 text-center">
               <span className="relative">
-                <Avatar name={author} src={myAvatar} className="size-24 ring-[3px] ring-paper" />
+                <Avatar name={author} src={myAvatar} className="size-24" />
                 {myLevel > 0 && <Medal level={myLevel} className="absolute -bottom-1 -right-2 size-9" />}
               </span>
               {named ? (
@@ -880,7 +880,7 @@ export default function App() {
           <div className="h-full overflow-y-auto">
             {userId && myDays !== undefined && (
               <button onClick={() => open({ kind: "badges" })} className="mx-5 mb-5 mt-1 flex w-[calc(100%-2.5rem)] items-center gap-3 rounded-[22px] bg-lav py-3 pl-3 pr-4 text-left">
-                <Avatar name={author} src={myAvatar} className="size-12 ring-[3px] ring-paper" />
+                <Avatar name={author} src={myAvatar} className="size-12" />
                 <span className="min-w-0 flex-1">
                   <span className="block text-[13px] font-medium">내 프로필</span>
                   <span className="block truncate font-bold">{named && author ? `${author} · ` : ""}{myLevel ? BADGES[myLevel - 1].name : "아직 배지가 없어요"}</span>

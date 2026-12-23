@@ -129,8 +129,8 @@ export function Avatar({ name, src, className }: { name: string; src?: string | 
   if (src) return <img src={src} alt="" className={`inline-block shrink-0 rounded-full bg-sand object-cover align-middle ${className}`} />;
   const { cells, color } = defaultAvatar(name);
   return (
-    <span aria-hidden style={{ background: color }} className={`inline-block shrink-0 overflow-hidden rounded-full align-middle ${className}`}>
-      <svg viewBox="0 0 40 40" className="block size-full" fill="var(--color-paper)" shapeRendering="crispEdges">
+    <span aria-hidden className={`inline-block shrink-0 overflow-hidden rounded-full bg-sand align-middle ${className}`}>
+      <svg viewBox="0 0 40 40" className="block size-full" fill={color} shapeRendering="crispEdges">
         {cells.map(([x, y]) => <rect key={`${x}-${y}`} x={7.5 + x * 5} y={7.5 + y * 5} width="5" height="5" />)}
       </svg>
     </span>
