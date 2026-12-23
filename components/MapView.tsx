@@ -80,6 +80,14 @@ export default function MapView({ posts, onSelect }: Props) {
         });
       }),
     );
+    // 아직 글이 없는 건물은 작은 점으로 두고, 누르면 첫 제보를 받는 창이 열린다.
+    for (const b of BUILDINGS) {
+      if (byBuilding.has(b.id)) continue;
+      const button = document.createElement("button");
+      button.setAttribute("aria-label", `${b.name}, 첫 제보를 기다려요`);
+      button.onclick = () => onSelect(b.id);
+      L.marker([b.lat, b.lng], { icon: L.divIcon({ html: button, className: "empty-marker", iconSize: [30, 30] }), keyboard: false, zIndexOffset: -900 }).addTo(group);
+    }
     // posts는 최신순이므로 건물마다 첫 글이 대표 고양이가 된다.
     for (const [id, list] of byBuilding) {
       const building = buildingById.get(id)!;

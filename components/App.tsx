@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { buildingById, COMMENT_REPORT_REASONS, REPORT_REASONS, timeAgo, type Coat, type Notice, type Post } from "@/lib/data";
-import { createPost, deletePost, updatePost, fetchCoats, fetchIsAdmin, fetchMyName, fetchNotices, fetchPosts, reportComment, reportPost, setFavorite, setLike, signInWithKakao, type NewPost } from "@/lib/api";
+import { buildingById, COMMENT_REPORT_REASONS, REPORT_REASONS, timeAgo, type AddedPhoto, type Coat, type Notice, type Post } from "@/lib/data";
+import { createPost, deleteAddedPhoto, deletePost, setSeenToday, updatePost, fetchCoats, fetchIsAdmin, fetchMyName, fetchNotices, fetchPosts, reportComment, reportPost, setFavorite, setLike, signInWithKakao, type NewPost } from "@/lib/api";
 import { loafCat, sleepingCat } from "@/lib/catArt";
 import { supabase } from "@/lib/supabase";
 import { captionTags, popularTags, searchPosts } from "@/lib/tags";
 import { useSheets, type SheetState } from "@/lib/useSheets";
+import AddPhotos, { MAX_ADDED } from "./AddPhotos";
 import AdminPanel from "./AdminPanel";
 import CoatPanel from "./CoatPanel";
 import CommentPanel from "./CommentPanel";
@@ -13,6 +14,7 @@ import Intro from "./Intro";
 import ListView from "./ListView";
 import MapView from "./MapView";
 import NoticeBoard from "./NoticeBoard";
+import PhotoViewer from "./PhotoViewer";
 import PostCard, { type PostActions } from "./PostCard";
 import SearchField from "./SearchField";
 import { CatFace, Icon, Logo, pill, primary, quiet, Tail } from "./ui";
@@ -227,6 +229,29 @@ export default function App() {
     }
   }
 
+  async function markSighting(post: Post) {
+    if (!userId) return open({ kind: "login" });
+    const seenByMe = !post.seenByMe;
+    setPosts((all) => all.map((p) => (p.id === post.id ? { ...p, seenByMe, seenToday: p.seenToday + (seenByMe ? 1 : -1) } : p)));
+    try {
+      await setSeenToday(post.id, seenByMe);
+      refresh();
+    } catch {
+      setNotice("저장하지 못했어요. 다시 시도해 주세요.");
+      refresh();
+    }
+  }
+
+  async function removeAdded(photo: AddedPhoto) {
+    if (!window.confirm("이 사진을 지울까요? 되돌릴 수 없어요.")) return;
+    try {
+      await deleteAddedPhoto(photo);
+      await refresh();
+    } catch {
+      setNotice("사진을 지우지 못했어요. 다시 시도해 주세요.");
+    }
+  }
+
   function showTag(tag: string) {
     setCoat(undefined);
     setQuery(`#${tag}`);
@@ -258,6 +283,7 @@ export default function App() {
       caption: post.caption,
       // 한마디 속 #태그는 한마디를 고치면 함께 바뀌도록 따로 두지 않는다.
       tags: post.tags.filter((t) => !inCaption.includes(t)),
+      traits: post.traits,
       tagText: "",
     });
     open({ kind: "edit", id: post.id });
@@ -340,8 +366,12 @@ export default function App() {
     onReport: startReport,
     onDelete: remove,
     onEdit: startEdit,
+    onSeen: markSighting,
+    onAddPhotos: (post) => open(userId ? { kind: "addPhotos", id: post.id } : { kind: "login" }),
+    onRemoveAdded: removeAdded,
+    onZoom: (photos, index) => open({ kind: "viewer", photos, index }),
   };
-  const card = (p: Post) => <PostCard key={p.id} post={p} actions={actions} />;
+  const card = (p: Post) => <PostCard key={p.id} post={p} isAdmin={isAdmin} actions={actions} />;
 
   function renderSheet(sheet: SheetState) {
     switch (sheet.kind) {
@@ -352,7 +382,11 @@ export default function App() {
           <Sheet key="building" title={buildingById.get(sheet.id)!.name} note={lastFed && `마지막 먹이 ${timeAgo(lastFed.createdAt)}`} onClose={close}>
             {here.map(card)}
             <div className="px-5 pb-5 pt-2">
-              {loaded && here.length === 0 && <p className="pb-4 text-center text-sub">{coat ? `여기서 찍은 ${coat} 고양이 사진이 아직 없어요.` : "아직 사진이 없어요. 여기서 고양이를 만났나요?"}</p>}
+              {loaded && here.length === 0 && (
+                <p className="pb-4 text-center leading-relaxed text-sub">
+                  {coat ? `여기서 찍은 ${coat} 고양이 사진이 아직 없어요.` : <>아직 이 건물에서 만난 고양이가 없어요.<br />첫 제보를 기다려요.</>}
+                </p>
+              )}
               <button onClick={() => startUpload(sheet.id)} className={primary}>
                 여기서 찍은 사진 올리기
               </button>
@@ -403,6 +437,30 @@ export default function App() {
           </Sheet>
         );
       }
+      case "addPhotos": {
+        const post = posts.find((p) => p.id === sheet.id);
+        return (
+          <Sheet key="addPhotos" title="사진 더하기" note={post && (post.catName || `${buildingById.get(post.buildingId)!.name} 고양이`)} onClose={close}>
+            {post && (
+              <AddPhotos
+                postId={post.id}
+                room={MAX_ADDED - post.added.length}
+                author={author}
+                named={named}
+                onAuthor={setAuthor}
+                onDone={async () => {
+                  await refresh();
+                  setNamed(true);
+                  close();
+                  setNotice("사진을 더했어요.");
+                }}
+              />
+            )}
+          </Sheet>
+        );
+      }
+      case "viewer":
+        return <PhotoViewer key="viewer" photos={sheet.photos} start={sheet.index} onClose={close} />;
       case "report":
         return (
           <Sheet key="report" title="어떤 점이 문제인가요?" onClose={close}>

@@ -25,10 +25,18 @@ export type ReportedPost = {
   createdAt: number;
   reasons: string[];
   hidden: boolean;
+  /** 다른 사람이 더한 사진. */
+  added: { id: string; path: string; photo: string }[];
 };
 
-export const HEALTH = ["건강해 보여요", "조금 걱정돼요", "다친 것 같아요", "잘 모르겠어요"] as const;
+export const HEALTH = ["건강해 보여요", "조금 걱정돼요", "다친 것 같아요", "임신한 것 같아요", "감기 걸린 것 같아요", "눈곱이 끼었어요", "잘 모르겠어요"] as const;
 export type Health = (typeof HEALTH)[number];
+
+/** 글에 고를 수 있는 외모 특징. */
+export const TRAITS = ["중성화(귀 잘림)", "꼬리 잘림", "장화 야옹이"] as const;
+
+/** 다른 사람이 글에 더한 사진. */
+export type AddedPhoto = { id: string; path: string; photo: string; createdAt: number; author: string | null; mine: boolean };
 
 export type Post = {
   id: string;
@@ -44,6 +52,13 @@ export type Post = {
   fed: boolean;
   caption: string;
   tags: string[];
+  traits: string[];
+  added: AddedPhoto[];
+  /** 오늘 "봤어요"를 남긴 사람 수와 내가 남겼는지. */
+  seenToday: number;
+  seenByMe: boolean;
+  /** 글, 더한 사진, "봤어요" 가운데 가장 최근 시각. */
+  lastSeen: number;
   createdAt: number;
   likes: number;
   liked: boolean;

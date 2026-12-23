@@ -7,7 +7,7 @@ export default function Intro({ onStart, onLogin }: { onStart: () => void; onLog
     <section className="absolute inset-0 z-[5] flex flex-col bg-olive px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-[calc(env(safe-area-inset-top)+2.75rem)] text-paper">
       <div className="px-2">
         <Logo className="w-[166px]" />
-        <h1 className="mt-6 text-4xl font-bold leading-[1.24]">캠퍼스에서 만난<br />고양이를 남겨요</h1>
+        <h1 className="mt-6 text-[28px] font-bold leading-[1.3]">캠퍼스 고양이의 오늘을<br />함께 기록해요</h1>
         <p className="mt-3 leading-relaxed text-[#dcd8c6]">사진 한 장이면 어디에 사는 아이인지,<br />잘 지내는지 함께 알 수 있어요.</p>
       </div>
       <div className="relative -mx-5 my-3 min-h-0 flex-1">

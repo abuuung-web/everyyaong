@@ -58,7 +58,7 @@ const COAT: Record<string, Look> = {
   젖소: { fill: WHITE, marks: patch("20,20 80,40 78,78 40,92 18,80", BLACK) + patch("180,20 130,40 128,70 160,96 184,84", BLACK) },
   올블랙: { fill: BLACK, ink: PAPER },
   올화이트: { fill: WHITE },
-  치즈화이트: { fill: CHEESE, marks: patch("100,72 114,98 140,120 132,174 68,174 60,120 86,98", WHITE) + patch("20,20 74,24 70,62 40,74 18,64", WHITE) },
+  치즈화이트: { fill: WHITE, marks: patch("14,14 186,14 188,92 160,108 126,98 108,70 100,56 92,70 74,98 40,108 12,92", CHEESE) },
   고등어화이트: { fill: GRAY, marks: stripes("#58666c") + patch("100,76 112,100 140,122 130,174 70,174 60,122 88,100", WHITE) },
 };
 /** 그림이 아직 없는 외형(새로 제안된 이름 등)에 쓰는 무늬 없는 얼굴. */

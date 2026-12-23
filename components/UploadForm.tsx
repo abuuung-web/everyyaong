@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element */
 import { useState, type ChangeEvent, type FormEvent } from "react";
 import type { NewPost } from "@/lib/api";
-import { buildingById, BUILDINGS, distance, HEALTH, type Health } from "@/lib/data";
+import { buildingById, BUILDINGS, distance, HEALTH, TRAITS, type Health } from "@/lib/data";
 import { resize } from "@/lib/resize";
 import { searchBuildings } from "@/lib/searchBuildings";
 import { captionTags, mergeTags, parseTags } from "@/lib/tags";
@@ -20,9 +20,10 @@ export type UploadDraft = {
   catName: string;
   caption: string;
   tags: string[];
+  traits: string[];
   tagText: string;
 };
-export const EMPTY_DRAFT: UploadDraft = { photos: [], fed: false, catName: "", caption: "", tags: [], tagText: "" };
+export const EMPTY_DRAFT: UploadDraft = { photos: [], fed: false, catName: "", caption: "", tags: [], traits: [], tagText: "" };
 
 type Props = {
   coats: string[];
@@ -38,14 +39,14 @@ type Props = {
 };
 
 export default function UploadForm({ coats, popularTags, draft, onDraft, onReset, author, onAuthor, onSubmit, editing }: Props) {
-  const { photos, buildingId, coat, health, fed, catName, caption, tags, tagText } = draft;
+  const { photos, buildingId, coat, health, fed, catName, caption, tags, traits, tagText } = draft;
   const building = buildingId ? buildingById.get(buildingId) : undefined;
   const [query, setQuery] = useState("");
   const [photoError, setPhotoError] = useState("");
   const [placeNote, setPlaceNote] = useState("");
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState("");
-  const [restored, setRestored] = useState(!editing && !!(photos.length || coat || health || catName || caption || tags.length));
+  const [restored, setRestored] = useState(!editing && !!(photos.length || coat || health || catName || caption || tags.length || traits.length));
 
   async function pickPhotos(e: ChangeEvent<HTMLInputElement>) {
     const files = [...(e.target.files ?? [])];
@@ -90,7 +91,7 @@ export default function UploadForm({ coats, popularTags, draft, onDraft, onReset
     setSending(true);
     setSendError("");
     try {
-      await onSubmit({ photos: photos.map((p) => p.blob), buildingId: building.id, coat, catName: catName.trim(), health, fed, caption: caption.trim(), tags: mergeTags(tags, parseTags(tagText), captionTags(caption)), author: author.trim() });
+      await onSubmit({ photos: photos.map((p) => p.blob), buildingId: building.id, coat, catName: catName.trim(), health, fed, caption: caption.trim(), tags: mergeTags(tags, parseTags(tagText), captionTags(caption)), traits, author: author.trim() });
     } catch {
       setSendError(`${editing ? "고치지" : "올리지"} 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.`);
       setSending(false);
@@ -190,7 +191,7 @@ export default function UploadForm({ coats, popularTags, draft, onDraft, onReset
       </fieldset>
 
       <fieldset>
-        <legend className="mb-2.5 font-bold">상태는 어때 보였나요?</legend>
+        <legend className="mb-2.5 font-bold">오늘 상태는 어때 보였나요?</legend>
         <div className="flex flex-wrap gap-2">
           {HEALTH.map((h) => (
             <button key={h} type="button" aria-pressed={health === h} onClick={() => onDraft({ health: h })} className={pill(health === h)}>{h}</button>
@@ -200,6 +201,15 @@ export default function UploadForm({ coats, popularTags, draft, onDraft, onReset
           <input type="checkbox" checked={fed} onChange={(e) => onDraft({ fed: e.target.checked })} className="size-5 accent-ink" />
           먹이를 줬어요
         </label>
+      </fieldset>
+
+      <fieldset>
+        <legend className="mb-2.5 font-bold">외모 특징은 어떤가요? <span className="font-normal text-sub">(선택, 여러 개)</span></legend>
+        <div className="flex flex-wrap gap-2">
+          {TRAITS.map((t) => (
+            <button key={t} type="button" aria-pressed={traits.includes(t)} onClick={() => onDraft({ traits: traits.includes(t) ? traits.filter((x) => x !== t) : [...traits, t] })} className={pill(traits.includes(t))}>{t}</button>
+          ))}
+        </div>
       </fieldset>
 
       <div className="space-y-4">

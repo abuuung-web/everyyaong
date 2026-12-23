@@ -22,6 +22,7 @@ const ICONS = {
   send: "M12 19V5.5M6.5 11L12 5.5l5.5 5.5",
   left: "M14.5 5.5L8 12l6.5 6.5",
   right: "M9.5 5.5L16 12l-6.5 6.5",
+  eye: "M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6zM12 9.3a2.7 2.7 0 100 5.4 2.7 2.7 0 000-5.4z",
   megaphone: "M4.5 10v4h3l7 4V6l-7 4zM7.5 14l1.2 4.5h2.3l-1-4M17.5 9.5a3.5 3.5 0 010 5",
 };
 
@@ -38,7 +39,8 @@ export function CatFace({ coat, className }: { coat: string; className: string }
 }
 
 /** 고양이 상태 표시. 걱정되는 상태만 눈에 띄는 색을 쓴다. */
-export const healthColor = (health: string) => (health === "조금 걱정돼요" ? "bg-rose" : health === "다친 것 같아요" ? "bg-terra" : "");
+export const healthColor = (health: string) =>
+  ["조금 걱정돼요", "감기 걸린 것 같아요", "눈곱이 끼었어요"].includes(health) ? "bg-rose" : health === "다친 것 같아요" ? "bg-terra" : "";
 
 export function Logo({ className }: { className: string }) {
   return (

@@ -25,7 +25,7 @@ export default function ListView({ posts, onSelect }: Props) {
               <span className={`min-w-0 flex-1 ${latest ? "" : "pl-1.5"}`}>
                 <span className="block font-bold">{building.name}</span>
                 <span className="mt-0.5 block text-sm text-sub">
-                  {latest ? `글 ${rest.length + 1}개 · ${timeAgo(latest.createdAt)}` : "아직 사진이 없어요"}
+                  {latest ? `글 ${rest.length + 1}개 · ${timeAgo(latest.createdAt)}` : "첫 제보를 기다려요"}
                 </span>
               </span>
               {latest && healthColor(latest.health) && <span className={`shrink-0 rounded-full px-3 py-1 text-[13px] font-medium ${healthColor(latest.health)}`}>{latest.health}</span>}
