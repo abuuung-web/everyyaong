@@ -109,14 +109,17 @@ export function Medal({ level, got = true, className }: { level: number; got?: b
   );
 }
 
-/** 프로필 그림. 올린 사진이 없으면 이름으로 정한 고양이 얼굴을 그린다. */
+/** 프로필 그림. 올린 사진이 없으면 이름 첫 글자를 이름으로 정한 바탕색 위에 쓴다. */
 export function Avatar({ name, src, className }: { name: string; src?: string | null; className: string }) {
   // eslint-disable-next-line @next/next/no-img-element
   if (src) return <img src={src} alt="" className={`inline-block shrink-0 rounded-full bg-sand object-cover align-middle ${className}`} />;
-  const { coat, back } = defaultAvatar(name);
+  const { letter, back } = defaultAvatar(name);
   return (
-    <span aria-hidden className={`inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full align-middle ${back} ${className}`}>
-      <CatFace coat={coat} className="size-[78%]" />
+    <span aria-hidden className={`inline-block shrink-0 overflow-hidden rounded-full align-middle ${back} ${className}`}>
+      {/* 크기가 달라져도 글자가 같이 커지도록 그림으로 그린다. */}
+      <svg viewBox="0 0 40 40" className="block size-full">
+        <text x="20" y="21" textAnchor="middle" dominantBaseline="central" fontSize="20" fontWeight="700" fill="var(--color-ink)">{letter}</text>
+      </svg>
     </span>
   );
 }
