@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, Fragment } from "react";
-import { buildingById, BUILDINGS, COMMENT_REPORT_REASONS, distance, REPORT_REASONS, timeAgo, type Cat, type Coat, type Notice, type Post } from "@/lib/data";
-import { createPost, deletePost, fetchReported, fetchReportedComments, linkPost, unlinkPost, setSeenToday, updatePost, fetchCoats, fetchIsAdmin, fetchMyName, fetchNotices, fetchPosts, reportComment, reportPost, setFavorite, setLike, signInWithKakao, type NewPost } from "@/lib/api";
+import { BADGES, buildingById, BUILDINGS, COMMENT_REPORT_REASONS, distance, REPORT_REASONS, timeAgo, type Cat, type Coat, type Notice, type Post } from "@/lib/data";
+import { createPost, deletePost, fetchReported, fetchReportedComments, linkPost, unlinkPost, setSeenToday, fetchMyOnSite, updatePost, fetchCoats, fetchIsAdmin, fetchMyName, fetchNotices, fetchPosts, reportComment, reportPost, setFavorite, setLike, signInWithKakao, type NewPost } from "@/lib/api";
 import { loafCat, sleepingCat } from "@/lib/catArt";
 import { supabase } from "@/lib/supabase";
 import { captionTags, popularTags, searchPosts } from "@/lib/tags";
@@ -31,6 +31,17 @@ const RESUME_UPLOAD = "resumeUpload";
 const SEEN_INTRO = "seenIntro";
 /** 건물에서 이만큼(m) 안에 있으면 현장에서 본 것으로 친다. 실내에서는 위치가 흔들려 넉넉히 둔다. */
 const ON_SITE = 150;
+
+/** 현장에서 보고 난 뒤 알려 줄 배지 소식: 방금 받았거나, 다음 배지까지 남은 날. 못 불러오면 알리지 않는다. */
+async function badgeNews() {
+  const mine = await fetchMyOnSite().catch(() => undefined);
+  if (!mine) return "";
+  // 오늘 처음 남긴 것이어야 날 수가 올랐다.
+  const won = mine.today === 1 && BADGES.find((b) => b.days === mine.days);
+  if (won) return `'${won.name}' 배지를 받았어요!`;
+  const next = BADGES.find((b) => b.days > mine.days);
+  return next ? `'${next.name}' 배지까지 ${next.days - mine.days}일 남았어요.` : "";
+}
 
 /** 지금 그 건물 가까이에 있는지. 위치 권한을 이미 허락한 사람만 확인하고, 아니면 묻지 않고 넘어간다. */
 async function isNear(buildingId: string) {
@@ -307,7 +318,7 @@ export default function App() {
     try {
       const onSite = seenByMe && (await isNear(post.buildingId));
       await setSeenToday(post.id, seenByMe, onSite);
-      if (onSite) setNotice("현장에서 본 것으로 남겼어요.");
+      if (onSite) setNotice(`현장에서 본 것으로 남겼어요. ${await badgeNews()}`.trim());
       refresh();
     } catch {
       setNotice("저장하지 못했어요. 다시 시도해 주세요.");
@@ -589,7 +600,7 @@ export default function App() {
       case "author": {
         const list = posts.filter((p) => p.authorKey === sheet.id);
         return (
-          <Sheet key="author" title={list[0]?.author ? `${list[0].author}님의 글` : "올린 글"} note={list.length ? `올린 글 ${list.length}개` : undefined} onClose={close}>
+          <Sheet key="author" title={list[0]?.author ? `${list[0].author}님의 글` : "올린 글"} note={list.length ? [BADGES[list[0].authorLevel - 1]?.name, `올린 글 ${list.length}개`].filter(Boolean).join(" · ") : undefined} onClose={close}>
             {list.map((p) => <PostCard key={p.id} post={p} sameCat={sameCat(p)} inAuthor isAdmin={isAdmin} reports={reported.posts.get(p.id)} actions={actions} />)}
             {loaded && list.length === 0 && <p className="px-5 pb-8 text-sub">지워졌거나 볼 수 없는 글이에요.</p>}
           </Sheet>

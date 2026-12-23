@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { addComment, deleteComment, fetchComments, saveMyName } from "@/lib/api";
 import { timeAgo, type Comment } from "@/lib/data";
 import { ask } from "./Confirm";
-import { field, Icon, pill } from "./ui";
+import { Badge, field, Icon, pill } from "./ui";
 
 type Props = {
   postId: string;
@@ -76,7 +76,7 @@ export default function CommentPanel({ postId, count, loggedIn, isAdmin, reports
         {comments?.map((c) => (
           <li key={c.id} className="flex items-start justify-between gap-3 px-5 py-2.5">
             <div className="min-w-0">
-              <p className="text-sm"><span className="font-bold">{c.author}</span> <time className="pl-1 text-sub">{timeAgo(c.createdAt)}</time>{!!reports?.get(c.id) && <button onClick={onAdmin} aria-label={`신고 ${reports.get(c.id)}건, 관리에서 확인하기`} className="-my-3 ml-2 py-3"><span className="rounded-full bg-rose px-2 py-0.5 text-xs font-medium">신고 {reports.get(c.id)}건 ›</span></button>}</p>
+              <p className="text-sm"><span className="font-bold">{c.author}</span><Badge level={c.authorLevel} /> <time className="pl-1 text-sub">{timeAgo(c.createdAt)}</time>{!!reports?.get(c.id) && <button onClick={onAdmin} aria-label={`신고 ${reports.get(c.id)}건, 관리에서 확인하기`} className="-my-3 ml-2 py-3"><span className="rounded-full bg-rose px-2 py-0.5 text-xs font-medium">신고 {reports.get(c.id)}건 ›</span></button>}</p>
               <p className="whitespace-pre-line mt-1 break-words leading-normal">{c.body}</p>
               {c.hidden && <p className="mt-2 rounded-[20px] bg-rose p-4 text-sm">{c.mine ? "신고가 여러 번 들어와 다른 사람에게는 보이지 않아요. 관리자가 확인하고 있어요." : "신고가 여러 번 들어와 숨겨진 댓글이에요. 관리자에게만 보여요."}</p>}
             </div>

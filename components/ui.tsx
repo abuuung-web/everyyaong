@@ -1,4 +1,5 @@
 import { catFace } from "@/lib/catArt";
+import { BADGES } from "@/lib/data";
 
 // 여러 화면이 함께 쓰는 모양.
 const PILL = "flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border-[1.2px] font-medium";
@@ -65,4 +66,10 @@ export function Tail({ className }: { className: string }) {
       <path d="M6 62C18 26 38 26 50 50C62 74 84 72 92 28" className="stroke-core" />
     </svg>
   );
+}
+
+/** 이름 옆의 인증 배지. 단계가 없으면 아무것도 그리지 않는다. */
+export function Badge({ level }: { level: number }) {
+  const badge = BADGES[level - 1];
+  return badge ? <span className="ml-1.5 inline-block rounded-full bg-core px-2 py-0.5 align-middle text-[12px] font-bold leading-none text-ink">{badge.name}</span> : null;
 }

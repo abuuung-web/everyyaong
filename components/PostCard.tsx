@@ -1,7 +1,7 @@
 import { buildingById, timeAgo, type Post } from "@/lib/data";
 import { captionTags, splitCaption } from "@/lib/tags";
 import Photos from "./Photos";
-import { healthColor, Icon, pill, round } from "./ui";
+import { Badge, healthColor, Icon, pill, round } from "./ui";
 
 export type PostActions = {
   onLike: (post: Post) => void;
@@ -63,6 +63,7 @@ export default function PostCard({ post, sameCat, inCat, inAuthor, isAdmin, repo
             {post.author && (inAuthor ? post.author : (
               <button onClick={() => actions.onAuthor(post)} aria-label={`${post.author}님이 올린 글 보기`} className="-my-3 py-3 font-medium text-ink underline decoration-line underline-offset-4">{post.author}</button>
             ))}
+            {post.author && <Badge level={post.authorLevel} />}
           </p>
         </div>
         <div className="flex shrink-0 gap-2">

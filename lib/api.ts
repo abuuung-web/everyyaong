@@ -71,6 +71,7 @@ export async function fetchPosts(): Promise<Post[]> {
       hidden: row.hidden,
       author: row.author,
       authorKey: row.author_key,
+      authorLevel: row.author_level,
     }));
 }
 
@@ -132,6 +133,14 @@ export async function deletePost(post: { id: string; photoPaths: string[] }) {
   await removePhotos(post.photoPaths);
 }
 
+/** 내가 현장에서 본 날 수와, 오늘 현장에서 남긴 횟수. */
+export async function fetchMyOnSite() {
+  const { data, error } = await supabase.from("sightings").select("seen_on").eq("on_site", true);
+  if (error) throw error;
+  const today = new Date(Date.now() + 9 * 3_600_000).toISOString().slice(0, 10);
+  return { days: new Set(data.map((row) => row.seen_on)).size, today: data.filter((row) => row.seen_on === today).length };
+}
+
 export async function setSeenToday(postId: string, seen: boolean, onSite = false) {
   const { error } = seen
     ? await supabase.from("sightings").insert({ post_id: postId, on_site: onSite })
@@ -186,7 +195,7 @@ export async function setFavorite(catId: string, favorited: boolean) {
 export async function fetchComments(postId: string): Promise<Comment[]> {
   const { data, error } = await supabase.from("comment_list").select("*").eq("post_id", postId).order("created_at");
   if (error) throw error;
-  return data.map((row) => ({ id: row.id, body: row.body, createdAt: Date.parse(row.created_at), author: row.author, mine: row.mine, hidden: row.hidden }));
+  return data.map((row) => ({ id: row.id, body: row.body, createdAt: Date.parse(row.created_at), author: row.author, authorLevel: row.author_level, mine: row.mine, hidden: row.hidden }));
 }
 
 export async function addComment(postId: string, body: string) {
