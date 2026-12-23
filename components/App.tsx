@@ -19,7 +19,7 @@ import NoticeBoard from "./NoticeBoard";
 import PhotoViewer from "./PhotoViewer";
 import PostCard, { type PostActions } from "./PostCard";
 import SearchField from "./SearchField";
-import { Avatar, CatFace, Icon, Logo, Medal, pill, primary, quiet, Tail } from "./ui";
+import { Avatar, CatFace, Icon, Logo, Medal, Pencil, pill, primary, quiet, Tail } from "./ui";
 import UploadForm, { EMPTY_DRAFT, type UploadDraft } from "./UploadForm";
 
 const TABS = ["지도", "건물", "사진", "관심"] as const;
@@ -753,7 +753,7 @@ export default function App() {
                   {named && author ? (
                     <>
                       <span className="pl-8">{author} 님</span>
-                      <button onClick={() => setNameDraft(author)} aria-label="이름 바꾸기" className="flex h-11 w-8 items-center justify-start pl-1"><Icon name="pencil" filled className="size-5" /></button>
+                      <button onClick={() => setNameDraft(author)} aria-label="이름 바꾸기" className="flex h-11 w-8 items-center justify-start pl-1"><Pencil /></button>
                     </>
                   ) : (
                     <button onClick={() => setNameDraft(author)} className="min-h-11 underline">이름 정하기</button>

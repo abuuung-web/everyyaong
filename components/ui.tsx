@@ -26,13 +26,25 @@ const ICONS = {
   right: "M9.5 5.5L16 12l-6.5 6.5",
   eye: "M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6zM12 9.3a2.7 2.7 0 100 5.4 2.7 2.7 0 000-5.4z",
   locate: "M12 8.5a3.5 3.5 0 100 7 3.5 3.5 0 000-7zM12 3v3M12 18v3M3 12h3M18 12h3",
-  pencil: "M5 19l1-4L16 5l3 3L9 18zM13.8 7.2l3 3",
 };
 
 export function Icon({ name, filled, className = "size-[22px]" }: { name: keyof typeof ICONS; filled?: boolean; className?: string }) {
   return (
     <svg viewBox="0 0 24 24" className={`shrink-0 ${className}`} fill={filled ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
       <path d={ICONS[name]} />
+    </svg>
+  );
+}
+
+/** 고치기 연필. 지우개, 몸통, 심이 틈으로 나뉘어 작게 봐도 연필로 읽힌다. */
+export function Pencil({ className = "size-5" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={`shrink-0 ${className}`} fill="currentColor" aria-hidden>
+      <g transform="rotate(45 12 12)">
+        <path d="M9 4.2a1.7 1.7 0 011.7-1.7h2.6A1.7 1.7 0 0115 4.2v1.6H9z" />
+        <path d="M9 7.3h6v9l-1.7 3.6h-2.6L9 16.3z" />
+        <path d="M11 21.2h2l-1 2.1z" />
+      </g>
     </svg>
   );
 }
