@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { buildingById, COMMENT_REPORT_REASONS, REPORT_REASONS, timeAgo, type Cat, type Coat, type Notice, type Post } from "@/lib/data";
-import { createPost, deletePost, setSeenToday, updatePost, fetchCoats, fetchIsAdmin, fetchMyName, fetchNotices, fetchPosts, reportComment, reportPost, setFavorite, setLike, signInWithKakao, type NewPost } from "@/lib/api";
+import { createPost, deletePost, unlinkPost, setSeenToday, updatePost, fetchCoats, fetchIsAdmin, fetchMyName, fetchNotices, fetchPosts, reportComment, reportPost, setFavorite, setLike, signInWithKakao, type NewPost } from "@/lib/api";
 import { loafCat, sleepingCat } from "@/lib/catArt";
 import { supabase } from "@/lib/supabase";
 import { captionTags, popularTags, searchPosts } from "@/lib/tags";
@@ -255,6 +255,17 @@ export default function App() {
     }
   }
 
+  async function unlink(post: Post) {
+    if (!window.confirm("이 글을 묶음에서 뺄까요? 다른 고양이의 글이 돼요.")) return;
+    try {
+      await unlinkPost(post.id);
+      await refresh();
+      setNotice("묶음에서 뺐어요.");
+    } catch {
+      setNotice("묶음에서 빼지 못했어요. 다시 시도해 주세요.");
+    }
+  }
+
   function showTag(tag: string) {
     setCoat(undefined);
     setQuery(`#${tag}`);
@@ -380,10 +391,11 @@ export default function App() {
     onSeen: markSighting,
     onSameCat: startSameCat,
     onCat: (post) => open({ kind: "cat", id: post.catId }),
+    onUnlink: unlink,
     onZoom: (photos, index) => open({ kind: "viewer", photos, index }),
   };
   const sameCat = (p: Post) => ({ count: byCat.get(p.catId)?.length ?? 1, name: catName(p.catId) });
-  const card = (p: Post) => <PostCard key={p.id} post={p} sameCat={sameCat(p)} actions={actions} />;
+  const card = (p: Post) => <PostCard key={p.id} post={p} sameCat={sameCat(p)} isAdmin={isAdmin} actions={actions} />;
 
   function renderSheet(sheet: SheetState) {
     switch (sheet.kind) {
@@ -455,7 +467,7 @@ export default function App() {
         const list = byCat.get(sheet.id) ?? [];
         return (
           <Sheet key="cat" title={catName(sheet.id) || "같은 고양이"} note={list.length ? `이 고양이를 만난 글 ${list.length}개` : undefined} onClose={close}>
-            {list.map((p) => <PostCard key={p.id} post={p} sameCat={sameCat(p)} inCat actions={actions} />)}
+            {list.map((p) => <PostCard key={p.id} post={p} sameCat={sameCat(p)} inCat isAdmin={isAdmin} actions={actions} />)}
             {loaded && list.length === 0 && <p className="px-5 pb-8 text-sub">지워졌거나 볼 수 없는 고양이예요.</p>}
           </Sheet>
         );

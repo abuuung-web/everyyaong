@@ -161,6 +161,12 @@ export async function setLike(postId: string, liked: boolean) {
   if (error) throw error;
 }
 
+/** 잘못 묶인 글을 묶음에서 뺀다. 글쓴이와 관리자가 할 수 있다. */
+export async function unlinkPost(postId: string) {
+  const { error } = await supabase.rpc("unlink_post", { target: postId });
+  if (error) throw error;
+}
+
 /** 관심은 고양이 단위로 저장한다. 같은 고양이로 묶인 글이 모두 관심 글이 된다. */
 export async function setFavorite(catId: string, favorited: boolean) {
   const { error } = favorited

@@ -17,6 +17,8 @@ export type PostActions = {
   onSameCat: (post: Post) => void;
   /** 같은 고양이로 묶인 글을 모아 본다. */
   onCat: (post: Post) => void;
+  /** 잘못 묶인 글을 묶음에서 뺀다. */
+  onUnlink: (post: Post) => void;
   onZoom: (photos: string[], index: number) => void;
 };
 
@@ -26,10 +28,11 @@ type Props = {
   sameCat: { count: number; name: string };
   /** 고양이 모아 보기 안에서는 모아 보기 버튼을 숨긴다. */
   inCat?: boolean;
+  isAdmin: boolean;
   actions: PostActions;
 };
 
-export default function PostCard({ post, sameCat, inCat, actions }: Props) {
+export default function PostCard({ post, sameCat, inCat, isAdmin, actions }: Props) {
   const building = buildingById.get(post.buildingId)!;
   const inCaption = captionTags(post.caption);
   const showTag = (tag: string) => actions.onTag(tag.replace("#", "").toLowerCase());
@@ -86,6 +89,9 @@ export default function PostCard({ post, sameCat, inCat, actions }: Props) {
           이 고양이를 만난 글 {sameCat.count}개
           <Icon name="right" className="size-5" />
         </button>
+      )}
+      {sameCat.count > 1 && (post.mine || isAdmin) && (
+        <button onClick={() => actions.onUnlink(post)} className="mt-1 min-h-11 text-sm text-sub underline">다른 고양이예요 (묶음에서 빼기)</button>
       )}
       <p className="mt-2 text-sm text-sub">{post.seenToday ? `오늘 ${post.seenToday}명이 봤어요` : `마지막으로 본 때: ${timeAgo(post.lastSeen)}`}</p>
       {post.hidden && <p className="mt-3 rounded-[20px] bg-rose p-4 text-sm">신고가 여러 번 들어와 다른 사람에게는 보이지 않아요. 관리자가 확인하고 있어요.</p>}
