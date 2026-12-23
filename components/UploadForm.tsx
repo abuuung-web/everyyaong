@@ -236,7 +236,7 @@ export default function UploadForm({ coats, cats, popularTags, draft, onDraft, o
       </fieldset>
 
       <fieldset>
-        <legend className="mb-2.5 font-bold">외모 특징은 어떤가요? <span className="font-normal text-sub">(선택, 여러 개)</span></legend>
+        <legend className="mb-2.5 font-bold">다른 외모 특징이 있나요? <span className="font-normal text-sub">(선택, 여러 개)</span></legend>
         <div className="flex flex-wrap gap-2">
           {TRAITS.map((t) => (
             <button key={t} type="button" aria-pressed={traits.includes(t)} onClick={() => onDraft({ traits: traits.includes(t) ? traits.filter((x) => x !== t) : [...traits, t] })} className={pill(traits.includes(t))}>{t}</button>
