@@ -5,6 +5,7 @@ import { ALONE, buildingById, BUILDINGS, distance, HEALTH, TRAITS, type Cat, typ
 import { resize } from "@/lib/resize";
 import { searchBuildings } from "@/lib/searchBuildings";
 import { captionTags, mergeTags, parseTags } from "@/lib/tags";
+import CatChoices from "./CatChoices";
 import TagInput from "./TagInput";
 import { CatFace, field, Icon, pill, primary, quiet } from "./ui";
 
@@ -216,15 +217,7 @@ export default function UploadForm({ coats, cats, popularTags, draft, onDraft, o
         <fieldset>
           <legend className="font-bold">전에 올라온 고양이인가요? <span className="font-normal text-sub">(선택)</span></legend>
           <p className="mb-2.5 mt-1 text-sm text-sub">같은 고양이를 고르면 글이 한 고양이로 묶여요.</p>
-          <div className="-mx-5 flex gap-2 overflow-x-auto px-5 py-0.5 [scrollbar-width:none]">
-            {known.map((c) => (
-              <button key={c.id} type="button" aria-pressed={c.id === catId} onClick={() => pickCat(c)} className={`w-[104px] shrink-0 overflow-hidden rounded-[20px] border-2 text-left ${c.id === catId ? "border-ink bg-lav" : "border-transparent bg-sand"}`}>
-                <img src={c.thumb} alt="" className="aspect-square w-full bg-line object-cover" />
-                <span className="block truncate px-2.5 pt-1.5 text-[13px] font-medium">{c.name || `${c.coat} 고양이`}</span>
-                <span className="block truncate px-2.5 pb-2 text-xs text-sub">{buildingById.get(c.buildingId)!.name}{c.count > 1 && ` · 글 ${c.count}개`}</span>
-              </button>
-            ))}
-          </div>
+          <CatChoices cats={known} selected={catId} onPick={pickCat} />
         </fieldset>
       )}
 

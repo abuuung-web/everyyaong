@@ -19,6 +19,8 @@ export type PostActions = {
   onCat: (post: Post) => void;
   /** 잘못 묶인 글을 묶음에서 뺀다. */
   onUnlink: (post: Post) => void;
+  /** 전에 올라온 고양이를 골라 이 글을 묶는다. */
+  onLink: (post: Post) => void;
   onZoom: (photos: string[], index: number) => void;
 };
 
@@ -39,7 +41,7 @@ export default function PostCard({ post, sameCat, inCat, isAdmin, actions }: Pro
   const chip = "inline-flex min-h-9 items-center rounded-full px-3.5 text-sm font-medium";
 
   return (
-    <article className="px-5 pb-3 pt-2">
+    <article className="px-5 pb-3 pt-2 [article+&]:mt-3 [article+&]:border-t-[10px] [article+&]:border-sand [article+&]:pt-6">
       <Photos
         items={post.photos.map((url, i) => ({ url, alt: `${building.name}에서 만난 ${post.coat} 고양이${post.photos.length > 1 ? `, ${i + 1}번째 사진` : ""}` }))}
         onZoom={(i) => actions.onZoom(post.photos, i)}
@@ -90,9 +92,12 @@ export default function PostCard({ post, sameCat, inCat, isAdmin, actions }: Pro
           <Icon name="right" className="size-5" />
         </button>
       )}
-      {sameCat.count > 1 && (post.mine || isAdmin) && (
-        <button onClick={() => actions.onUnlink(post)} className="mt-1 min-h-11 text-sm text-sub underline">다른 고양이예요 (묶음에서 빼기)</button>
-      )}
+      {(post.mine || isAdmin) &&
+        (sameCat.count > 1 ? (
+          <button onClick={() => actions.onUnlink(post)} className="mt-1 min-h-11 text-sm text-sub underline">다른 고양이예요 (묶음에서 빼기)</button>
+        ) : (
+          <button onClick={() => actions.onLink(post)} className="mt-1 min-h-11 text-sm text-sub underline">전에 올라온 고양이와 묶기</button>
+        ))}
       <p className="mt-2 text-sm text-sub">{post.seenToday ? `오늘 ${post.seenToday}명이 봤어요` : `마지막으로 본 때: ${timeAgo(post.lastSeen)}`}</p>
       {post.hidden && <p className="mt-3 rounded-[20px] bg-rose p-4 text-sm">신고가 여러 번 들어와 다른 사람에게는 보이지 않아요. 관리자가 확인하고 있어요.</p>}
       <div className="mt-4 flex items-center gap-5 border-t-[1.2px] border-line pt-1 text-[15px]">

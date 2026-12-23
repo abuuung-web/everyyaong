@@ -167,6 +167,12 @@ export async function unlinkPost(postId: string) {
   if (error) throw error;
 }
 
+/** 이미 올린 글을 전에 올라온 고양이와 묶는다. 글쓴이와 관리자가 할 수 있다. */
+export async function linkPost(postId: string, catId: string) {
+  const { error } = await supabase.rpc("link_post", { target: postId, cat: catId });
+  if (error) throw error;
+}
+
 /** 관심은 고양이 단위로 저장한다. 같은 고양이로 묶인 글이 모두 관심 글이 된다. */
 export async function setFavorite(catId: string, favorited: boolean) {
   const { error } = favorited

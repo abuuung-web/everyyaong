@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { buildingById, COMMENT_REPORT_REASONS, REPORT_REASONS, timeAgo, type Cat, type Coat, type Notice, type Post } from "@/lib/data";
-import { createPost, deletePost, unlinkPost, setSeenToday, updatePost, fetchCoats, fetchIsAdmin, fetchMyName, fetchNotices, fetchPosts, reportComment, reportPost, setFavorite, setLike, signInWithKakao, type NewPost } from "@/lib/api";
+import { createPost, deletePost, linkPost, unlinkPost, setSeenToday, updatePost, fetchCoats, fetchIsAdmin, fetchMyName, fetchNotices, fetchPosts, reportComment, reportPost, setFavorite, setLike, signInWithKakao, type NewPost } from "@/lib/api";
 import { loafCat, sleepingCat } from "@/lib/catArt";
 import { supabase } from "@/lib/supabase";
 import { captionTags, popularTags, searchPosts } from "@/lib/tags";
 import { useSheets, type SheetState } from "@/lib/useSheets";
 import AdminPanel from "./AdminPanel";
+import CatChoices from "./CatChoices";
 import CoatPanel from "./CoatPanel";
 import CommentPanel from "./CommentPanel";
 import Confirm, { ask } from "./Confirm";
@@ -274,6 +275,17 @@ export default function App() {
     }
   }
 
+  async function link(post: Post, cat: Cat) {
+    close();
+    try {
+      await linkPost(post.id, cat.id);
+      await refresh();
+      setNotice(`${cat.name || `${cat.coat} 고양이`}와 묶었어요.`);
+    } catch {
+      setNotice("묶지 못했어요. 다시 시도해 주세요.");
+    }
+  }
+
   function showTag(tag: string) {
     setCoat(undefined);
     setQuery(`#${tag}`);
@@ -400,6 +412,7 @@ export default function App() {
     onSameCat: startSameCat,
     onCat: (post) => open({ kind: "cat", id: post.catId }),
     onUnlink: unlink,
+    onLink: (post) => open({ kind: "link", id: post.id }),
     onZoom: (photos, index) => open({ kind: "viewer", photos, index }),
   };
   const sameCat = (p: Post) => ({ count: byCat.get(p.catId)?.length ?? 1, name: catName(p.catId) });
@@ -477,6 +490,20 @@ export default function App() {
           <Sheet key="cat" title={catName(sheet.id) || "같은 고양이"} note={list.length ? `이 고양이를 만난 글 ${list.length}개` : undefined} onClose={close}>
             {list.map((p) => <PostCard key={p.id} post={p} sameCat={sameCat(p)} inCat isAdmin={isAdmin} actions={actions} />)}
             {loaded && list.length === 0 && <p className="px-5 pb-8 text-sub">지워졌거나 볼 수 없는 고양이예요.</p>}
+          </Sheet>
+        );
+      }
+      case "link": {
+        const post = posts.find((p) => p.id === sheet.id);
+        // 같은 건물에서 만난 고양이를 먼저, 그다음 생김새가 같은 고양이를 보여 준다.
+        const rank = (c: Cat) => (c.buildingId === post?.buildingId ? 0 : c.coat === post?.coat ? 1 : 2);
+        const choices = post ? catList(post.id).filter((c) => c.id !== post.catId).sort((a, b) => rank(a) - rank(b)) : [];
+        return (
+          <Sheet key="link" title="어느 고양이와 같은가요?" note="고르면 이 글이 그 고양이로 묶여요" onClose={close}>
+            <div className="px-5 pb-6 pt-1">
+              {post && <CatChoices cats={choices} wrap onPick={(c) => link(post, c)} />}
+              {choices.length === 0 && <p className="text-sub">묶을 수 있는 다른 고양이가 아직 없어요.</p>}
+            </div>
           </Sheet>
         );
       }
