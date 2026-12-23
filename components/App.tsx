@@ -935,7 +935,7 @@ export default function App() {
             <ul className="grid grid-cols-3 gap-1 px-5 pb-5">
               {photoFavorites.map(({ post, index }) => (
                 <li key={post.photoPaths[index]}>
-                  <button onClick={() => open({ kind: "post", id: post.id })} aria-label={`${post.catName || `${buildingById.get(post.buildingId)?.name ?? ""} 고양이`} 사진, 글 열기`} className="block aspect-square w-full overflow-hidden rounded-[14px] -outline-offset-4">
+                  <button onClick={() => open({ kind: "post", id: post.id })} aria-label={`${post.catName || `${buildingById.get(post.buildingId)?.name ?? ""} 고양이`} 사진, 글 열기`} className="block aspect-square w-full -outline-offset-4">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={post.photos[index]} loading="lazy" alt="" className="h-full w-full bg-sand object-cover" />
                   </button>

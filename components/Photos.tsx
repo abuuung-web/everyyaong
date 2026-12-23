@@ -17,7 +17,7 @@ export default function Photos({ items, onZoom, onSave }: { items: PhotoItem[]; 
         ref={box}
         tabIndex={items.length > 1 ? 0 : undefined}
         onScroll={(e) => setIndex(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}
-        className="flex snap-x rounded-[28px] snap-mandatory overflow-x-auto [scrollbar-width:none]"
+        className="flex snap-x snap-mandatory overflow-x-auto [scrollbar-width:none]"
       >
         {items.map((item, i) => (
           <button key={item.url} onClick={() => onZoom(i)} aria-label={`${item.alt} 크게 보기`} className="aspect-[6/7] w-full shrink-0 snap-center -outline-offset-4">
