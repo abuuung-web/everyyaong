@@ -245,7 +245,7 @@ export default function UploadForm({ coats, cats, popularTags, draft, onDraft, o
       </fieldset>
 
       <fieldset>
-        <legend className="mb-2.5 font-bold">오늘 상태는 어때 보였나요? <span className="font-normal text-sub">(여러 개)</span></legend>
+        <legend className="mb-2.5 font-bold">오늘 상태는 어때 보였어요? <span className="font-normal text-sub">(여러 개)</span></legend>
         <div className="flex flex-wrap gap-2">
           {HEALTH.map((h) => (
             <button key={h} type="button" aria-pressed={healths.includes(h)} onClick={() => toggleHealth(h)} className={pill(healths.includes(h))}>{h}</button>
