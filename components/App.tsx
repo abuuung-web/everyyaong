@@ -679,7 +679,7 @@ export default function App() {
             </div>
           </div>
         )}
-        {tab === "건물" && <ListView posts={shown} onSelect={select} />}
+        {tab === "건물" && <ListView posts={shown} onSelect={select} me={me} onLocate={locate} />}
         {tab === "사진" && (
           <div ref={feed} className="h-full overflow-y-auto">
             <SearchField value={query} onChange={setQuery} placeholder="한마디나 #태그 찾기" label="글 찾기" />

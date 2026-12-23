@@ -1,5 +1,5 @@
 /* eslint-disable @next/next/no-img-element */
-import { useState, type ChangeEvent, type FormEvent } from "react";
+import { useEffect, useEffectEvent, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import type { NewPost } from "@/lib/api";
 import { ALONE, buildingById, BUILDINGS, distance, HEALTH, TRAITS, type Cat, type Health } from "@/lib/data";
 import { resize } from "@/lib/resize";
@@ -67,23 +67,37 @@ export default function UploadForm({ coats, cats, popularTags, draft, onDraft, o
     else setPhotoError(files.length > room ? `사진은 ${MAX_PHOTOS}장까지 올릴 수 있어요. 앞에서부터 ${room}장만 넣었어요.` : "");
   }
 
-  function locate() {
-    setPlaceNote("위치를 찾고 있어요…");
+  /** 가장 가까운 건물을 고른다. auto는 양식을 열 때 저절로 찾는 경우로, 못 찾아도 조용히 넘어간다. */
+  function locate(auto = false) {
+    if (!auto) setPlaceNote("위치를 찾고 있어요…");
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => {
+        // 찾는 사이에 건물을 직접 골랐으면 그대로 둔다.
+        if (auto && chosen.current) return;
         const here = { lat: coords.latitude, lng: coords.longitude };
         const nearest = BUILDINGS.reduce((a, b) => (distance(here, b) < distance(here, a) ? b : a));
         if (distance(here, nearest) > 300) {
-          setPlaceNote("지금은 캠퍼스 밖이에요. 건물 이름으로 찾아 주세요.");
+          if (!auto) setPlaceNote("지금은 캠퍼스 밖이에요. 건물 이름으로 찾아 주세요.");
         } else {
           onDraft({ buildingId: nearest.id });
-          setPlaceNote("가장 가까운 건물이에요. 다르면 바꿔 주세요.");
+          setPlaceNote(auto ? "가장 가까운 건물을 골라 두었어요. 다르면 바꿔 주세요." : "가장 가까운 건물이에요. 다르면 바꿔 주세요.");
         }
       },
-      () => setPlaceNote("위치를 알 수 없어요. 건물 이름으로 찾아 주세요."),
+      () => auto || setPlaceNote("위치를 알 수 없어요. 건물 이름으로 찾아 주세요."),
       { enableHighAccuracy: true, timeout: 10_000 },
     );
   }
+
+  const chosen = useRef(buildingId);
+  useEffect(() => {
+    chosen.current = buildingId;
+  }, [buildingId]);
+  // 위치 권한을 이미 허락한 사람은 양식을 열면 가까운 건물을 골라 둔다. 허락한 적이 없으면 묻지 않는다.
+  const autoLocate = useEffectEvent(() => locate(true));
+  useEffect(() => {
+    if (editing || chosen.current) return;
+    navigator.permissions?.query({ name: "geolocation" }).then((p) => p.state === "granted" && autoLocate(), () => {});
+  }, [editing]);
 
   // 화면 순서대로, 다음에 할 일 하나만 알려 준다.
   const todo =
@@ -180,7 +194,7 @@ export default function UploadForm({ coats, cats, popularTags, draft, onDraft, o
                 aria-label="건물 이름"
                 className={field}
               />
-              <button type="button" onClick={locate} className={`${quiet} min-h-[52px]`}>
+              <button type="button" onClick={() => locate()} className={`${quiet} min-h-[52px]`}>
                 내 위치
               </button>
             </div>
