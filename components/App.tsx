@@ -552,6 +552,21 @@ export default function App() {
   const unreadNotice = !!notices?.length && notices[0].id !== readNotice;
   const found = searchPosts(shown, query);
   const favorites = shown.filter((p) => p.favorited);
+  /** 관심 고양이 한 줄: 작은 사진, 이름, 건물, 마지막으로 본 때. 누르면 그 글이 열린다. */
+  const favoriteRow = (p: Post) => (
+    <li key={p.id}>
+      <button onClick={() => open({ kind: "post", id: p.id })} className="flex min-h-[84px] w-full items-center gap-3 rounded-[22px] bg-sand p-2.5 pr-4 text-left">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={p.thumb} alt="" className="size-16 shrink-0 rounded-[14px] bg-line object-cover" />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate font-bold">{p.catName || `${buildingById.get(p.buildingId)?.name ?? ""} 고양이`}</span>
+          <span className="block truncate text-sm text-sub">{buildingById.get(p.buildingId)?.name} · {p.coat}</span>
+          <span className="block text-sm text-sub">마지막으로 본 때 {timeAgo(p.lastSeen)}</span>
+        </span>
+        <Icon name="right" className="size-5 shrink-0" />
+      </button>
+    </li>
+  );
   // 신고 확인 창에서 넘어온 글이나 댓글이면 그 창으로 돌아가고, 아니면 새로 연다.
   const openAdmin = () => (sheets.at(-2)?.kind === "admin" ? close() : open({ kind: "admin" }));
   const actions: PostActions = {
@@ -732,6 +747,7 @@ export default function App() {
         );
       case "badges": {
         const days = myDays ?? 0;
+        const myFavorites = posts.filter((p) => p.favorited);
         return (
           <Sheet key="badges" title="내 프로필" onClose={close}>
             {/* 고양이 글과 헷갈리지 않게, 내 기록은 보랏빛 판에 메달로 보여 준다. */}
@@ -784,7 +800,11 @@ export default function App() {
                 </>
               )}
             </div>
-            <ul className="px-5 pt-3">
+            {/* 외형을 골라 둔 것과 상관없이 관심 고양이를 모두 보여 준다. */}
+            <h3 className="px-5 pb-2 pt-6 font-bold">관심 고양이 {myFavorites.length || ""}</h3>
+            {myFavorites.length ? <ul className="space-y-2 px-5">{myFavorites.map(favoriteRow)}</ul> : <p className="px-5 text-sm text-sub">사진 아래 책갈피를 누르면 그 고양이가 여기에 모여요.</p>}
+            <h3 className="px-5 pt-6 font-bold">배지</h3>
+            <ul className="px-5">
               {BADGES.map((b, i) => (
                 <li key={b.name} className="flex min-h-[64px] items-center gap-3 border-b border-line last:border-b-0">
                   <Medal level={i + 1} got={i < myLevel} className="size-10" />
@@ -883,17 +903,6 @@ export default function App() {
         )}
         {tab === "관심" && (
           <div className="h-full overflow-y-auto">
-            {userId && myDays !== undefined && (
-              <button onClick={() => open({ kind: "badges" })} className="mx-5 mb-5 mt-1 flex w-[calc(100%-2.5rem)] items-center gap-3 rounded-[22px] bg-lav py-3 pl-3 pr-4 text-left">
-                <Avatar name={author} src={myAvatar} className="size-12" />
-                <span className="min-w-0 flex-1">
-                  <span className="block text-[13px] font-medium">내 프로필</span>
-                  <span className="block truncate font-bold">{named && author ? `${author} · ` : ""}{myLevel ? BADGES[myLevel - 1].name : "아직 배지가 없어요"}</span>
-                  <span className="block text-sm">{nextBadge ? `다음 배지까지 ${nextBadge.days - myDays}일` : "모든 배지를 받았어요"}</span>
-                </span>
-                <Icon name="right" className="size-5" />
-              </button>
-            )}
             {favorites.length > 0 && (
               <div role="group" aria-label="보기 방식" className="flex justify-end gap-2 px-5 pb-3">
                 {(["목록", "갤러리"] as const).map((view) => (
@@ -913,20 +922,7 @@ export default function App() {
             )}
             {gallery ? favorites.map(card) : (
               <ul className="space-y-2 px-5 pb-5">
-                {favorites.map((p) => (
-                  <li key={p.id}>
-                    <button onClick={() => open({ kind: "post", id: p.id })} className="flex min-h-[84px] w-full items-center gap-3 rounded-[22px] bg-sand p-2.5 pr-4 text-left">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={p.thumb} alt="" className="size-16 shrink-0 rounded-[14px] bg-line object-cover" />
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate font-bold">{p.catName || `${buildingById.get(p.buildingId)?.name ?? ""} 고양이`}</span>
-                        <span className="block truncate text-sm text-sub">{buildingById.get(p.buildingId)?.name} · {p.coat}</span>
-                        <span className="block text-sm text-sub">마지막으로 본 때 {timeAgo(p.lastSeen)}</span>
-                      </span>
-                      <Icon name="right" className="size-5 shrink-0" />
-                    </button>
-                  </li>
-                ))}
+                {favorites.map(favoriteRow)}
               </ul>
             )}
             {loaded && favorites.length === 0 && (
