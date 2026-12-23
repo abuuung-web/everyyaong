@@ -51,6 +51,9 @@ export default function UploadForm({ coats, cats, popularTags, draft, onDraft, o
   const [placeNote, setPlaceNote] = useState("");
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState("");
+  // 처음 올리는 사람이 헷갈리지 않게, 묶을 고양이 고르기는 눌렀을 때만 펼친다.
+  const [opened, setOpened] = useState(false);
+  const linking = opened || !!catId;
   const [restored, setRestored] = useState(!editing && !!(photos.length || coat || healths.length || catName || caption || tags.length || traits.length || catId));
 
   async function pickPhotos(e: ChangeEvent<HTMLInputElement>) {
@@ -209,8 +212,12 @@ export default function UploadForm({ coats, cats, popularTags, draft, onDraft, o
       {cats.length > 0 && (
         <fieldset>
           <legend className="font-bold">전에 올라온 고양이인가요? <span className="font-normal text-sub">(선택)</span></legend>
-          <p className="mb-2.5 mt-1 text-sm text-sub">같은 고양이를 고르면 글이 한 고양이로 묶여요.</p>
-          <CatChoices cats={cats} buildingId={buildingId} coat={coat} selected={catId} first={6} onPick={pickCat} />
+          <p className="mb-2.5 mt-1 text-sm text-sub">{linking ? "같은 고양이를 고르면 글이 한 고양이로 묶여요." : "처음 올리는 고양이라면 넘어가세요."}</p>
+          {linking ? (
+            <CatChoices cats={cats} buildingId={buildingId} coat={coat} selected={catId} first={6} onPick={pickCat} />
+          ) : (
+            <button type="button" onClick={() => setOpened(true)} className={quiet}>전에 올라온 고양이와 묶기</button>
+          )}
         </fieldset>
       )}
 
