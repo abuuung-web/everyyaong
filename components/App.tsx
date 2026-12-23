@@ -762,13 +762,14 @@ export default function App() {
                   )}
                 </p>
               ) : (
-                <form onSubmit={(e) => { e.preventDefault(); rename(); }} className="mb-4 mt-3 w-full">
-                  <input autoFocus value={nameDraft} onChange={(e) => setNameDraft(e.target.value)} maxLength={12} placeholder="예: 공대집사" aria-label="내 이름" className="h-[52px] w-full min-w-0 rounded-full border-[1.2px] border-ink bg-paper px-5 text-center text-base placeholder:text-sub" />
-                  <p className="mt-2 text-[13px]">12자까지. 전에 쓴 글과 댓글의 이름도 함께 바뀌어요.</p>
-                  <div className="mt-2 flex justify-center gap-2">
-                    <button type="button" onClick={() => setNameDraft(undefined)} className={`${pill()} bg-paper`}>취소</button>
-                    <button disabled={savingName || !nameDraft.trim()} className={`${pill(true)} disabled:opacity-40`}>{savingName ? "저장 중…" : "저장"}</button>
+                <form onSubmit={(e) => { e.preventDefault(); rename(); }} className="mt-1">
+                  {/* 이름이 있던 자리에서 밑줄 하나로 바로 고친다. */}
+                  <div className="flex min-h-11 items-center justify-center pl-[72px]">
+                    <input autoFocus value={nameDraft} onChange={(e) => setNameDraft(e.target.value)} onKeyDown={(e) => { if (e.key !== "Escape") return; e.stopPropagation(); setNameDraft(undefined); }} maxLength={12} placeholder="이름" aria-label="내 이름" className="w-[9em] border-0! border-b-[1.2px]! border-ink! bg-transparent py-1 text-center text-base font-medium outline-none! placeholder:text-sub" />
+                    <button disabled={savingName || !nameDraft.trim()} aria-label="저장" className="flex h-11 w-9 items-center justify-center disabled:opacity-40"><Icon name="check" className="size-5" /></button>
+                    <button type="button" onClick={() => setNameDraft(undefined)} aria-label="취소" className="flex h-11 w-9 items-center justify-center"><Icon name="close" className="size-5" /></button>
                   </div>
+                  <p className="mb-3 text-xs">전에 쓴 글과 댓글의 이름도 함께 바뀌어요.</p>
                 </form>
               )}
               <p className="text-[22px] font-bold leading-[1.3]">{myLevel ? BADGES[myLevel - 1].name : "아직 배지가 없어요"}</p>
