@@ -68,8 +68,27 @@ export function Tail({ className }: { className: string }) {
   );
 }
 
+// 집사의 나비넥타이. 단계가 오를수록 차림이 갖춰진다: 선으로만 → 색을 채워 → 왕관을 얹어.
+const BOW = "M3.5 7.5l6.5 3v3l-6.5 3zM20.5 7.5l-6.5 3v3l6.5 3zM10 10.5h4v3h-4z";
+const BOW_LOW = "M3.5 11l6.5 2.6v2.8L3.5 19zM20.5 11L14 13.6v2.8l6.5 2.6zM10 13.5h4v3h-4z";
+const CROWN = "M7.5 3.5l2.3 2.3L12 2.5l2.2 3.3 2.3-2.3-.8 4.5H8.3z";
+const BADGE_LOOKS = [
+  { chip: "border-[1.2px] border-ink bg-paper text-ink", icon: BOW, fill: "none" },
+  { chip: "border-[1.2px] border-core bg-core text-ink", icon: BOW, fill: "currentColor" },
+  { chip: "border-[1.2px] border-ink bg-ink text-paper", icon: `${BOW_LOW}${CROWN}`, fill: "var(--color-core)" },
+];
+
 /** 이름 옆의 인증 배지. 단계가 없으면 아무것도 그리지 않는다. */
 export function Badge({ level }: { level: number }) {
   const badge = BADGES[level - 1];
-  return badge ? <span className="ml-1.5 inline-block rounded-full bg-core px-2 py-0.5 align-middle text-[12px] font-bold leading-none text-ink">{badge.name}</span> : null;
+  const look = BADGE_LOOKS[level - 1];
+  if (!badge) return null;
+  return (
+    <span className={`ml-1.5 inline-flex items-center gap-1 rounded-full py-[3px] pl-1.5 pr-2 align-middle text-[12px] font-bold leading-none ${look.chip}`}>
+      <svg aria-hidden viewBox="0 0 24 24" className="size-4 shrink-0" fill={look.fill} stroke={look.fill === "none" ? "currentColor" : look.fill} strokeWidth="1.6" strokeLinejoin="round">
+        <path d={look.icon} />
+      </svg>
+      {badge.name}
+    </span>
+  );
 }
