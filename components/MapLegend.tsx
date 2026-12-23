@@ -3,7 +3,7 @@ import { CatFace, Icon } from "./ui";
 
 const count = "flex h-5 min-w-5 items-center justify-center rounded-full bg-ink px-[5px] text-xs font-medium text-paper";
 
-/** 지도 구석의 색 점 버튼. 누르면 지도에 그려진 표시들의 뜻을 보여 준다. */
+/** 지도 구석의 범례 버튼(색 점과 줄). 누르면 지도에 그려진 표시들의 뜻을 보여 준다. */
 export default function MapLegend() {
   const [open, setOpen] = useState(false);
   const row = (sample: ReactNode, title: string, text: string) => (
@@ -19,9 +19,13 @@ export default function MapLegend() {
     <>
       {/* 지도를 가리지 않게 구석에 작게 둔다. 누르는 영역은 그림보다 넓다. */}
       <button onClick={() => setOpen(!open)} aria-expanded={open} aria-label="지도 보는 법" className="absolute bottom-1 left-1 z-[1001] flex size-11 items-center justify-center">
-        <span className="flex items-center gap-1 rounded-full bg-paper/80 px-2 py-1.5">
-          <span className="size-2.5 rounded-full bg-rose" />
-          <span className="size-2.5 rounded-full bg-terra" />
+        <span className="flex size-7 items-center justify-center rounded-lg bg-paper/85">
+          <svg viewBox="0 0 24 24" className="size-[18px]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
+            <circle cx="6" cy="7" r="2" fill="var(--color-rose)" stroke="none" />
+            <circle cx="6" cy="12" r="2" fill="var(--color-terra)" stroke="none" />
+            <circle cx="6" cy="17" r="2" fill="currentColor" stroke="none" />
+            <path d="M11 7h7.5M11 12h7.5M11 17h7.5" />
+          </svg>
         </span>
       </button>
       {/* 카드 바깥의 지도를 눌러도 닫힌다. */}
