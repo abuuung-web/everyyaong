@@ -19,7 +19,7 @@ import NoticeBoard from "./NoticeBoard";
 import PhotoViewer from "./PhotoViewer";
 import PostCard, { type PostActions } from "./PostCard";
 import SearchField from "./SearchField";
-import { CatFace, Icon, Logo, pill, primary, quiet, Tail } from "./ui";
+import { Badge, CatFace, Icon, Logo, pill, primary, quiet, Tail } from "./ui";
 import UploadForm, { EMPTY_DRAFT, type UploadDraft } from "./UploadForm";
 
 const TABS = ["지도", "건물", "사진", "관심"] as const;
@@ -138,6 +138,18 @@ export default function App() {
   // 지도에 찍을 내 위치. 서버로 보내거나 저장하지 않는다.
   const [me, setMe] = useState<{ lat: number; lng: number; n: number }>();
   const [locating, setLocating] = useState(false);
+  // 내가 현장에서 본 날 수. "오늘 봤어요"를 남기면 글을 다시 불러오므로 그때 함께 센다.
+  const [myDays, setMyDays] = useState<number>();
+  useEffect(() => {
+    if (!userId) return;
+    let stale = false;
+    fetchMyOnSite().then((mine) => !stale && setMyDays(mine.days), () => {});
+    return () => {
+      stale = true;
+    };
+  }, [userId, posts]);
+  const myLevel = BADGES.filter((b) => b.days <= (myDays ?? 0)).length;
+  const nextBadge = BADGES[myLevel];
   const watch = useRef<number>(undefined);
   const locateCount = useRef(0);
   useEffect(() => () => {
@@ -677,6 +689,22 @@ export default function App() {
             <AdminPanel onChange={refresh} onPost={(id) => open({ kind: "post", id, review: true })} onComments={(id) => open({ kind: "comments", id })} />
           </Sheet>
         );
+      case "badges":
+        return (
+          <Sheet key="badges" title="내 배지" note={`현장에서 본 날 ${myDays ?? 0}일`} onClose={close}>
+            <ul className="space-y-2 px-5">
+              {BADGES.map((b, i) => (
+                <li key={b.name} className={`flex min-h-[60px] items-center justify-between gap-3 rounded-[22px] px-4 ${i < myLevel ? "bg-sand" : "border-[1.2px] border-line"}`}>
+                  <span className="-ml-1.5"><Badge level={i + 1} /></span>
+                  <span className="text-sm text-sub">{i < myLevel ? "받았어요" : `${b.days}일 · ${b.days - (myDays ?? 0)}일 남았어요`}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="px-5 pb-8 pt-5 text-sm leading-relaxed text-sub">
+              고양이가 있는 건물 가까이에서 &ldquo;오늘 봤어요&rdquo;를 누른 날을 세요. 하루에 여러 마리를 봐도 하루로 세요. 지도의 내 위치 버튼을 눌러 위치를 허락해야 현장에서 본 것으로 남아요.
+            </p>
+          </Sheet>
+        );
       case "login":
         return (
           <Sheet key="login" title={"이름을 정하고\n함께 남겨요"} art={loafCat} onClose={close}>
@@ -749,6 +777,16 @@ export default function App() {
         )}
         {tab === "관심" && (
           <div className="h-full overflow-y-auto">
+            {userId && myDays !== undefined && (
+              <button onClick={() => open({ kind: "badges" })} className="mx-5 mb-4 mt-1 flex min-h-[60px] w-[calc(100%-2.5rem)] items-center gap-2 rounded-[22px] bg-sand px-4 text-left">
+                <span className="min-w-0 flex-1">
+                  <span className="font-bold">내 배지</span>
+                  {myLevel ? <Badge level={myLevel} /> : <span className="pl-2 text-sm text-sub">아직 없어요</span>}
+                  <span className="mt-0.5 block text-sm text-sub">{nextBadge ? `다음 배지까지 ${nextBadge.days - myDays}일` : "모든 배지를 받았어요"}</span>
+                </span>
+                <Icon name="right" className="size-5" />
+              </button>
+            )}
             {favorites.map(card)}
             {loaded && favorites.length === 0 && (
               <div className="flex flex-col items-center px-7 pb-8 text-center">

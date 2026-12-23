@@ -17,7 +17,8 @@ export type SheetState =
   | { kind: "reportComment"; id: string }
   | { kind: "notices" }
   | { kind: "coats" }
-  | { kind: "admin" };
+  | { kind: "admin" }
+  | { kind: "badges" };
 
 function urlFor(sheets: SheetState[]) {
   const shared = sheets.findLast((s) => s.kind === "post" || s.kind === "building");
