@@ -5,7 +5,17 @@ import { buildingById, timeAgo, type ReportedChat, type ReportedComment, type Re
 import { ask } from "./Confirm";
 import { pill } from "./ui";
 
-export default function AdminPanel({ onChange }: { onChange: () => Promise<void> }) {
+type Props = {
+  onChange: () => Promise<void>;
+  /** 신고된 글을 열어 확인한다. */
+  onPost: (postId: string) => void;
+  /** 신고된 댓글이 달린 글의 댓글을 열어 확인한다. */
+  onComments: (postId: string) => void;
+};
+
+const see = "mt-2 flex min-h-11 w-full items-center justify-between rounded-full bg-paper px-4 text-[15px] font-medium";
+
+export default function AdminPanel({ onChange, onPost, onComments }: Props) {
   const [posts, setPosts] = useState<ReportedPost[]>();
   const [comments, setComments] = useState<ReportedComment[]>();
   const [chats, setChats] = useState<ReportedChat[]>();
@@ -41,7 +51,7 @@ export default function AdminPanel({ onChange }: { onChange: () => Promise<void>
       {posts?.length === 0 && comments?.length === 0 && chats?.length === 0 && <p className="text-sub">확인할 신고가 없어요.</p>}
       {posts?.map((p) => (
         <article key={p.id} className="rounded-3xl bg-sand p-4">
-          <div className="flex gap-3">
+          <button onClick={() => onPost(p.id)} aria-label="신고된 글 보기" className="flex w-full gap-3 text-left">
             <div className="flex w-28 shrink-0 flex-col gap-2">
               {p.photos.map((photo) => <img key={photo} src={photo} alt="신고된 사진" className="size-28 rounded-[18px] bg-line object-cover" />)}
             </div>
@@ -51,7 +61,8 @@ export default function AdminPanel({ onChange }: { onChange: () => Promise<void>
               <p className="mt-1">{p.caption}</p>
               <p className="mt-1 text-danger">{[...new Set(p.reasons)].join(", ")}</p>
             </div>
-          </div>
+          </button>
+          <button onClick={() => onPost(p.id)} className={see}>글 보러 가기<span aria-hidden>›</span></button>
           <div className="mt-3 flex gap-2">
             <button onClick={() => resolve(p.id, () => clearReports(p.id))} className={`${pill()} flex-1`}>문제 없음</button>
             <button onClick={async () => (await ask("이 글과 사진을 지울까요? 되돌릴 수 없어요.", "지우기", true)) && resolve(p.id, () => deletePost(p))} className="min-h-11 flex-1 rounded-full bg-danger text-[15px] font-medium text-paper">글 지우기</button>
@@ -63,6 +74,7 @@ export default function AdminPanel({ onChange }: { onChange: () => Promise<void>
           <p className="text-sm text-sub">댓글 · {c.author} · {timeAgo(c.createdAt)} · 신고 {c.reasons.length}건{c.hidden && " · 숨김"}</p>
           <p className="mt-1 whitespace-pre-line break-words">{c.body}</p>
           <p className="mt-1 text-sm text-danger">{[...new Set(c.reasons)].join(", ")}</p>
+          <button onClick={() => onComments(c.postId)} className={see}>댓글이 달린 글 보러 가기<span aria-hidden>›</span></button>
           <div className="mt-3 flex gap-2">
             <button onClick={() => resolve(c.id, () => clearCommentReports(c.id))} className={`${pill()} flex-1`}>문제 없음</button>
             <button onClick={async () => (await ask("이 댓글을 지울까요? 되돌릴 수 없어요.", "지우기", true)) && resolve(c.id, () => deleteComment(c.id))} className="min-h-11 flex-1 rounded-full bg-danger text-[15px] font-medium text-paper">댓글 지우기</button>

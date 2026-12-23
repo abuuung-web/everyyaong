@@ -378,7 +378,7 @@ export async function clearReports(postId: string) {
 export async function fetchReportedComments(): Promise<ReportedComment[]> {
   const { data, error } = await supabase.rpc("reported_comments");
   if (error) throw error;
-  return (data as (Omit<ReportedComment, "createdAt"> & { created_at: string })[]).map(({ created_at, ...row }) => ({ ...row, createdAt: Date.parse(created_at) }));
+  return (data as (Omit<ReportedComment, "createdAt" | "postId"> & { created_at: string; post_id: string })[]).map(({ created_at, post_id, ...row }) => ({ ...row, postId: post_id, createdAt: Date.parse(created_at) }));
 }
 
 export async function clearCommentReports(commentId: string) {

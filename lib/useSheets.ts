@@ -4,7 +4,7 @@ import { buildingById, type Post } from "./data";
 /** 화면 위에 겹쳐 뜨는 창. */
 export type SheetState =
   | { kind: "building"; id: string }
-  | { kind: "post"; id: string }
+  | { kind: "post"; id: string; review?: boolean }
   | { kind: "upload" }
   | { kind: "edit"; id: string }
   | { kind: "cat"; id: string }

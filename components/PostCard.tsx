@@ -35,10 +35,12 @@ type Props = {
   /** 게시자의 글 모음 안에서는 이름을 눌러 다시 여는 길을 숨긴다. */
   inAuthor?: boolean;
   isAdmin: boolean;
+  /** 확인을 기다리는 신고 수. 관리자에게만 넘어온다. */
+  reports?: number;
   actions: PostActions;
 };
 
-export default function PostCard({ post, sameCat, inCat, inAuthor, isAdmin, actions }: Props) {
+export default function PostCard({ post, sameCat, inCat, inAuthor, isAdmin, reports, actions }: Props) {
   const building = buildingById.get(post.buildingId)!;
   const inCaption = captionTags(post.caption);
   const showTag = (tag: string) => actions.onTag(tag.replace("#", "").toLowerCase());
@@ -109,7 +111,8 @@ export default function PostCard({ post, sameCat, inCat, inAuthor, isAdmin, acti
           <button onClick={() => actions.onLink(post)} className="mt-1 min-h-11 text-sm text-sub underline">전에 올라온 고양이와 묶기</button>
         ))}
       <p className="mt-2 text-sm text-sub">{post.seenToday ? `오늘 ${post.seenToday}명이 봤어요` : `마지막으로 본 때: ${timeAgo(post.lastSeen)}`}</p>
-      {post.hidden && <p className="mt-3 rounded-[20px] bg-rose p-4 text-sm">신고가 여러 번 들어와 다른 사람에게는 보이지 않아요. 관리자가 확인하고 있어요.</p>}
+      {!!reports && !post.hidden && <p className="mt-3 rounded-[20px] bg-rose p-4 text-sm">신고 {reports}건이 들어온 글이에요. 관리에서 확인해 주세요.</p>}
+      {post.hidden && <p className="mt-3 rounded-[20px] bg-rose p-4 text-sm">{!!reports && `신고 ${reports}건 · `}{post.mine ? "신고가 여러 번 들어와 다른 사람에게는 보이지 않아요. 관리자가 확인하고 있어요." : "신고가 여러 번 들어와 숨겨진 글이에요. 관리자에게만 보여요."}</p>}
       <div className="mt-4 flex items-center gap-5 border-t-[1.2px] border-line pt-1 text-[15px]">
         <button onClick={() => actions.onComments(post)} className="min-h-11 font-medium">{post.comments ? `댓글 ${post.comments}개` : "댓글 달기"}</button>
         <button onClick={() => actions.onShare(post)} className="min-h-11 font-medium">공유하기</button>

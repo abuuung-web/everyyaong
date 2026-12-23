@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, Fragment } from "react";
 import { buildingById, COMMENT_REPORT_REASONS, REPORT_REASONS, timeAgo, type Cat, type Coat, type Notice, type Post } from "@/lib/data";
-import { createPost, deletePost, linkPost, unlinkPost, setSeenToday, updatePost, fetchCoats, fetchIsAdmin, fetchMyName, fetchNotices, fetchPosts, reportComment, reportPost, setFavorite, setLike, signInWithKakao, type NewPost } from "@/lib/api";
+import { createPost, deletePost, fetchReported, fetchReportedComments, linkPost, unlinkPost, setSeenToday, updatePost, fetchCoats, fetchIsAdmin, fetchMyName, fetchNotices, fetchPosts, reportComment, reportPost, setFavorite, setLike, signInWithKakao, type NewPost } from "@/lib/api";
 import { loafCat, sleepingCat } from "@/lib/catArt";
 import { supabase } from "@/lib/supabase";
 import { captionTags, popularTags, searchPosts } from "@/lib/tags";
@@ -90,6 +90,8 @@ function Login({ onKakao, onDone, onError }: { onKakao: () => void; onDone: () =
   );
 }
 
+const NO_REPORTS = { posts: new Map<string, number>(), comments: new Map<string, number>() };
+
 export default function App() {
   const [posts, setPosts] = useState<Post[]>([]);
   const [loaded, setLoaded] = useState(false);
@@ -140,6 +142,21 @@ export default function App() {
       setNotice("글을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.");
     }
   }, []);
+
+  // 관리자에게는 신고가 들어온 글과 댓글에 표시를 붙인다. 글을 다시 불러올 때마다 함께 새로 센다.
+  const [reportCounts, setReportCounts] = useState({ posts: new Map<string, number>(), comments: new Map<string, number>() });
+  useEffect(() => {
+    if (!isAdmin) return;
+    Promise.all([fetchReported(), fetchReportedComments()]).then(
+      ([reportedPosts, reportedComments]) =>
+        setReportCounts({
+          posts: new Map(reportedPosts.map((p) => [p.id, p.reasons.length])),
+          comments: new Map(reportedComments.map((c) => [c.id, c.reasons.length])),
+        }),
+      () => {},
+    );
+  }, [isAdmin, posts]);
+  const reported = isAdmin ? reportCounts : NO_REPORTS;
 
   const loadNotices = useCallback(() => fetchNotices().then(setNotices, () => setNotice("공지를 불러오지 못했어요.")), []);
 
@@ -423,7 +440,7 @@ export default function App() {
     onZoom: (photos, index) => open({ kind: "viewer", photos, index }),
   };
   const sameCat = (p: Post) => ({ count: byCat.get(p.catId)?.length ?? 1, name: catName(p.catId) });
-  const card = (p: Post) => <PostCard key={p.id} post={p} sameCat={sameCat(p)} isAdmin={isAdmin} actions={actions} />;
+  const card = (p: Post) => <PostCard key={p.id} post={p} sameCat={sameCat(p)} isAdmin={isAdmin} reports={reported.posts.get(p.id)} actions={actions} />;
 
   function renderSheet(sheet: SheetState) {
     switch (sheet.kind) {
@@ -449,7 +466,7 @@ export default function App() {
       case "post": {
         const post = posts.find((p) => p.id === sheet.id);
         return (
-          <Sheet key="post" title="공유받은 고양이" onClose={close}>
+          <Sheet key="post" title={sheet.review ? "신고된 글" : "공유받은 고양이"} onClose={close}>
             {post ? card(post) : <p className="px-5 pb-8 text-sub">{loaded ? "지워졌거나 볼 수 없는 글이에요." : "불러오는 중…"}</p>}
           </Sheet>
         );
@@ -495,7 +512,7 @@ export default function App() {
         const list = byCat.get(sheet.id) ?? [];
         return (
           <Sheet key="cat" title={catName(sheet.id) || "같은 고양이"} note={list.length ? `이 고양이를 만난 글 ${list.length}개` : undefined} onClose={close}>
-            {list.map((p) => <PostCard key={p.id} post={p} sameCat={sameCat(p)} inCat isAdmin={isAdmin} actions={actions} />)}
+            {list.map((p) => <PostCard key={p.id} post={p} sameCat={sameCat(p)} inCat isAdmin={isAdmin} reports={reported.posts.get(p.id)} actions={actions} />)}
             {loaded && list.length === 0 && <p className="px-5 pb-8 text-sub">지워졌거나 볼 수 없는 고양이예요.</p>}
           </Sheet>
         );
@@ -504,7 +521,7 @@ export default function App() {
         const list = posts.filter((p) => p.authorKey === sheet.id);
         return (
           <Sheet key="author" title={list[0]?.author ? `${list[0].author}님의 글` : "올린 글"} note={list.length ? `올린 글 ${list.length}개` : undefined} onClose={close}>
-            {list.map((p) => <PostCard key={p.id} post={p} sameCat={sameCat(p)} inAuthor isAdmin={isAdmin} actions={actions} />)}
+            {list.map((p) => <PostCard key={p.id} post={p} sameCat={sameCat(p)} inAuthor isAdmin={isAdmin} reports={reported.posts.get(p.id)} actions={actions} />)}
             {loaded && list.length === 0 && <p className="px-5 pb-8 text-sub">지워졌거나 볼 수 없는 글이에요.</p>}
           </Sheet>
         );
@@ -540,6 +557,7 @@ export default function App() {
               count={posts.find((p) => p.id === sheet.id)?.comments ?? 0}
               loggedIn={!!userId}
               isAdmin={isAdmin}
+              reports={reported.comments}
               author={author}
               named={named}
               onAuthor={setAuthor}
@@ -575,7 +593,7 @@ export default function App() {
       case "admin":
         return (
           <Sheet key="admin" title="신고 확인" note="3명 이상 신고하면 자동으로 숨겨져요" onClose={close}>
-            <AdminPanel onChange={refresh} />
+            <AdminPanel onChange={refresh} onPost={(id) => open({ kind: "post", id, review: true })} onComments={(id) => open({ kind: "comments", id })} />
           </Sheet>
         );
       case "login":

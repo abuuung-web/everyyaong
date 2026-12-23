@@ -13,7 +13,7 @@ export const REPORT_REASONS = ["고양이 사진이 아니에요", "사람 얼�
 
 export const COMMENT_REPORT_REASONS = ["욕설이나 비방이에요", "개인정보가 들어 있어요", "불쾌하거나 폭력적이에요", "장난이나 광고예요"] as const;
 
-export type ReportedComment = { id: string; body: string; author: string | null; createdAt: number; reasons: string[]; hidden: boolean };
+export type ReportedComment = { id: string; postId: string; body: string; author: string | null; createdAt: number; reasons: string[]; hidden: boolean };
 
 export type ReportedPost = {
   id: string;
@@ -107,6 +107,6 @@ export type ChatMessage = {
   hidden: boolean;
 };
 
-export type ReportedChat = ReportedComment & { photo: string | null; photoPath: string | null };
+export type ReportedChat = Omit<ReportedComment, "postId"> & { photo: string | null; photoPath: string | null };
 
 export type Notice = { id: string; title: string; body: string; createdAt: number };

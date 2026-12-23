@@ -10,6 +10,8 @@ type Props = {
   count: number;
   loggedIn: boolean;
   isAdmin: boolean;
+  /** 댓글마다 확인을 기다리는 신고 수. 관리자에게만 넘어온다. */
+  reports?: Map<string, number>;
   author: string;
   /** 공개 이름을 정한 적이 있는지. 없으면 첫 댓글을 달 때 정한다. */
   named: boolean;
@@ -20,7 +22,7 @@ type Props = {
   onChange: () => Promise<void>;
 };
 
-export default function CommentPanel({ postId, count, loggedIn, isAdmin, author, named, onAuthor, onNamed, onLogin, onReport, onChange }: Props) {
+export default function CommentPanel({ postId, count, loggedIn, isAdmin, reports, author, named, onAuthor, onNamed, onLogin, onReport, onChange }: Props) {
   const [comments, setComments] = useState<Comment[]>();
   const [body, setBody] = useState("");
   const [error, setError] = useState("");
@@ -72,9 +74,9 @@ export default function CommentPanel({ postId, count, loggedIn, isAdmin, author,
         {comments?.map((c) => (
           <li key={c.id} className="flex items-start justify-between gap-3 px-5 py-2.5">
             <div className="min-w-0">
-              <p className="text-sm"><span className="font-bold">{c.author}</span> <time className="pl-1 text-sub">{timeAgo(c.createdAt)}</time></p>
+              <p className="text-sm"><span className="font-bold">{c.author}</span> <time className="pl-1 text-sub">{timeAgo(c.createdAt)}</time>{!!reports?.get(c.id) && <span className="ml-2 rounded-full bg-rose px-2 py-0.5 text-xs font-medium">신고 {reports.get(c.id)}건</span>}</p>
               <p className="whitespace-pre-line mt-1 break-words leading-normal">{c.body}</p>
-              {c.hidden && <p className="mt-2 rounded-[20px] bg-rose p-4 text-sm">신고가 여러 번 들어와 다른 사람에게는 보이지 않아요. 관리자가 확인하고 있어요.</p>}
+              {c.hidden && <p className="mt-2 rounded-[20px] bg-rose p-4 text-sm">{c.mine ? "신고가 여러 번 들어와 다른 사람에게는 보이지 않아요. 관리자가 확인하고 있어요." : "신고가 여러 번 들어와 숨겨진 댓글이에요. 관리자에게만 보여요."}</p>}
             </div>
             <div className="flex shrink-0">
               {!c.mine && <button onClick={() => onReport(c.id)} className="min-h-11 px-2 text-sm text-sub">신고</button>}
