@@ -48,7 +48,11 @@ Claude에게 붙여 넣기(프로젝트 ID는 1단계에서 적은 값으로 바
 
 ```text
 에브리야옹 저장소를 최신으로 받고, 운영 Supabase 프로젝트 <프로젝트 ID>에 DB 표를 올려 줘.
-npx supabase login, npx supabase link --project-ref <프로젝트 ID>, npx supabase db push 순서로 진행해 줘.
+아래 세 가지를 순서대로 진행해 줘.
+npx supabase login
+npx supabase link --project-ref <프로젝트 ID>
+npx supabase db push --remote
+--remote 를 빼면 운영이 아니라 이 PC의 로컬 DB에 올라가니 꼭 붙여 줘.
 로그인 창과 DB 비밀번호 입력은 내가 직접 할게. 끝나면 적용된 마이그레이션 수를 알려 줘.
 ```
 
@@ -149,5 +153,5 @@ on conflict do nothing;
 개발자가 "DB가 바뀌었다"고 알리면 Claude에게 아래를 붙여 넣습니다.
 
 ```text
-에브리야옹 저장소를 최신으로 받고 npx supabase db push 로 운영 DB에 새 마이그레이션을 올려 줘.
+에브리야옹 저장소를 최신으로 받고 npx supabase db push --remote 로 운영 DB에 새 마이그레이션을 올려 줘.
 ```
