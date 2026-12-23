@@ -162,3 +162,19 @@ h3 {
 .notice { animation: notice-in 0.25s ease-out; }
 .notice-auto { animation: notice-in 0.25s ease-out, notice-out 0.4s ease-in 3.4s forwards; }
 .notice-leaving { animation: notice-out 0.25s ease-in forwards; }
+
+/* 지도에서 찾은 건물을 짚어 주는 동그라미. */
+.map-focus span {
+  display: block;
+  width: 64px;
+  height: 64px;
+  margin: -32px 0 0 -32px;
+  border: 3px solid var(--color-core);
+  border-radius: 50%;
+  background: rgb(242 169 59 / 0.18);
+  animation: map-focus 1.4s ease-out infinite;
+}
+@keyframes map-focus {
+  from { transform: scale(0.7); opacity: 1; }
+  to { transform: scale(1.25); opacity: 0.35; }
+}

@@ -13,6 +13,7 @@ import CommentPanel from "./CommentPanel";
 import Confirm, { ask } from "./Confirm";
 import Intro from "./Intro";
 import ListView from "./ListView";
+import MapSearch from "./MapSearch";
 import MapView from "./MapView";
 import NoticeBoard from "./NoticeBoard";
 import PhotoViewer from "./PhotoViewer";
@@ -106,6 +107,8 @@ export default function App() {
   const [coats, setCoats] = useState<Coat[]>([]);
   const [coat, setCoat] = useState<string>();
   const [isAdmin, setIsAdmin] = useState(false);
+  // 지도에서 찾아 고른 건물.
+  const [mapFocus, setMapFocus] = useState<{ id: string; n: number }>();
   const [draft, setDraft] = useState<UploadDraft>(EMPTY_DRAFT);
   // 고치는 글은 올리던 글과 따로 들고 있어, 고치다 닫아도 쓰던 새 글이 남는다.
   const [editDraft, setEditDraft] = useState<UploadDraft>(EMPTY_DRAFT);
@@ -646,7 +649,8 @@ export default function App() {
         {tab === "지도" && (
           <div className="h-full px-2">
             <div className="relative isolate h-full overflow-hidden rounded-[30px]">
-              <MapView posts={shown} onSelect={select} />
+              <MapView posts={shown} onSelect={select} focus={mapFocus} />
+              <MapSearch onPick={(b) => setMapFocus((f) => ({ id: b.id, n: (f?.n ?? 0) + 1 }))} />
               {!!notices?.length && (
                 <button onClick={openNotices} aria-label={unreadNotice ? "새 공지 보기" : "공지 보기"} className="absolute right-3 top-3 z-[1001] flex size-11 items-center justify-center rounded-full border-[1.2px] border-ink bg-paper">
                   <Icon name="megaphone" />
