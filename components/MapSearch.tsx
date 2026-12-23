@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { searchBuildings } from "@/lib/searchBuildings";
 import { buildingById, type Cat } from "@/lib/data";
-import { field, Icon } from "./ui";
+import { CatFace, field, Icon } from "./ui";
 
 const squash = (text: string) => text.replace(/\s/g, "").toLowerCase();
 
@@ -13,7 +13,8 @@ export default function MapSearch({ cats, onPick }: { cats: Cat[]; onPick: (buil
   // 이름이 있는 고양이만 찾는다. 고양이는 가장 최근에 만난 건물로 안내한다.
   const foundCats = q ? cats.filter((c) => c.name && squash(c.name).includes(q)) : [];
   const foundBuildings = q ? searchBuildings(query) : [];
-  const row = "block min-h-12 w-full border-b border-line px-5 text-left last:border-b-0";
+  const row = "flex min-h-12 w-full items-center gap-3 border-b border-line px-5 text-left last:border-b-0";
+  const heading = "bg-sand px-5 py-1.5 text-[13px] font-bold text-sub";
 
   function close() {
     setOpen(false);
@@ -42,14 +43,19 @@ export default function MapSearch({ cats, onPick }: { cats: Cat[]; onPick: (buil
       </div>
       {foundCats.length + foundBuildings.length > 0 && (
         <div className="max-h-60 overflow-y-auto border-t border-line">
+          {foundCats.length > 0 && <p className={heading}>고양이 {foundCats.length}</p>}
           {foundCats.map((c) => (
             <button key={c.id} onClick={() => pick(c.buildingId)} className={row}>
-              {c.name} <span className="text-sm text-sub">· 고양이 · {buildingById.get(c.buildingId)!.name}</span>
+              <CatFace coat={c.coat} className="size-7" />
+              <span className="min-w-0 flex-1 truncate">{c.name}</span>
+              <span className="shrink-0 text-sm text-sub">{buildingById.get(c.buildingId)!.name}</span>
             </button>
           ))}
+          {foundBuildings.length > 0 && <p className={heading}>건물 {foundBuildings.length}</p>}
           {foundBuildings.map((b) => (
             <button key={b.id} onClick={() => pick(b.id)} className={row}>
-              {b.name}
+              <Icon name="pin" className="size-7 p-0.5 text-sub" />
+              <span className="min-w-0 flex-1 truncate">{b.name}</span>
             </button>
           ))}
         </div>

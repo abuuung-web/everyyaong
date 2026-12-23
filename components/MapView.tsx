@@ -75,10 +75,13 @@ export default function MapView({ posts, onSelect, focus, me }: Props) {
     group.clearLayers();
     const placed: { at: L.LatLngTuple; button: HTMLButtonElement; worry: boolean }[] = [];
     const byBuilding = Map.groupBy(posts, (p) => p.buildingId);
+    const labels: { at: L.LatLngTuple; name: HTMLSpanElement; top: number }[] = [];
     const names = L.layerGroup(
       BUILDINGS.map((b) => {
         const name = document.createElement("span");
         name.textContent = b.name;
+        // top은 건물 자리에서 이름까지의 거리로, globals.css의 .map-name과 맞춘다.
+        labels.push({ at: [b.lat, b.lng], name, top: byBuilding.has(b.id) ? 32 : 8 });
         return L.marker([b.lat, b.lng], {
           icon: L.divIcon({ html: name, className: `map-name ${byBuilding.has(b.id) ? "under-cat" : ""}`, iconSize: [0, 0] }),
           interactive: false,
@@ -87,6 +90,8 @@ export default function MapView({ posts, onSelect, focus, me }: Props) {
         });
       }),
     );
+    // 고양이를 만난 건물의 이름부터 자리를 잡게 한다.
+    labels.sort((a, b) => b.top - a.top);
     // 아직 글이 없는 건물은 작은 점으로 두고, 누르면 첫 제보를 받는 창이 열린다.
     for (const b of BUILDINGS) {
       if (byBuilding.has(b.id)) continue;
@@ -134,6 +139,17 @@ export default function MapView({ posts, onSelect, focus, me }: Props) {
     const arrange = () => {
       if (map.getZoom() >= NAME_ZOOM) names.addTo(map);
       else names.remove();
+      // 먼저 자리 잡은 이름과 겹치는 이름은 숨긴다. 확대하면 자리가 생겨 다시 보인다.
+      const taken: { x: number; y: number; w: number; h: number }[] = [];
+      for (const { at, name, top } of map.hasLayer(names) ? labels : []) {
+        const center = map.latLngToLayerPoint(at);
+        const w = name.offsetWidth + 6;
+        const h = name.offsetHeight + 2;
+        const spot = { x: center.x - w / 2, y: center.y + top, w, h };
+        const free = taken.every((t) => spot.x >= t.x + t.w || t.x >= spot.x + spot.w || spot.y >= t.y + t.h || t.y >= spot.y + spot.h);
+        name.style.visibility = free ? "" : "hidden";
+        if (free) taken.push(spot);
+      }
       for (const { at, button, worry } of placed) {
         if (!worry) continue;
         button.classList.remove("folded");
