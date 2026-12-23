@@ -23,7 +23,7 @@ const ICONS = {
   left: "M14.5 5.5L8 12l6.5 6.5",
   right: "M9.5 5.5L16 12l-6.5 6.5",
   eye: "M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6zM12 9.3a2.7 2.7 0 100 5.4 2.7 2.7 0 000-5.4z",
-  megaphone: "M4.5 10v4h3l7 4V6l-7 4zM7.5 14l1.2 4.5h2.3l-1-4M17.5 9.5a3.5 3.5 0 010 5",
+  locate: "M12 8.5a3.5 3.5 0 100 7 3.5 3.5 0 000-7zM12 3v3M12 18v3M3 12h3M18 12h3",
 };
 
 export function Icon({ name, filled, className = "size-[22px]" }: { name: keyof typeof ICONS; filled?: boolean; className?: string }) {

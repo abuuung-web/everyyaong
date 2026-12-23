@@ -136,7 +136,8 @@ h3 {
 
 .map-name span {
   display: block;
-  transform: translate(-50%, -50%);
+  /* 빈 건물의 발바닥을 가리지 않게 이름을 발바닥 바로 아래에 둔다. */
+  transform: translate(-50%, 8px);
 }
 
 .map-name.under-cat span {
@@ -177,4 +178,16 @@ h3 {
 @keyframes map-focus {
   from { transform: scale(0.7); opacity: 1; }
   to { transform: scale(1.25); opacity: 0.35; }
+}
+
+/* 지도 위 내 위치. */
+.map-me span {
+  display: block;
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  border: 3px solid var(--color-paper);
+  border-radius: 50%;
+  background: #3f6fd8;
+  box-shadow: 0 0 0 10px rgb(63 111 216 / 0.2);
 }

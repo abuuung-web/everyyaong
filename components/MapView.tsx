@@ -28,9 +28,11 @@ type Props = {
   onSelect: (buildingId: string) => void;
   /** 찾아서 고른 건물. 지도를 그곳으로 옮기고 동그라미로 짚어 준다. 같은 건물을 다시 골라도 움직이게 n을 올린다. */
   focus?: { id: string; n: number };
+  /** 내 위치. 지도를 그곳으로 옮기고 점으로 찍는다. */
+  me?: { lat: number; lng: number; n: number };
 };
 
-export default function MapView({ posts, onSelect, focus }: Props) {
+export default function MapView({ posts, onSelect, focus, me }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const layer = useRef<L.LayerGroup>(null);
   const mapRef = useRef<L.Map>(null);
@@ -170,6 +172,17 @@ export default function MapView({ posts, onSelect, focus }: Props) {
       ring.remove();
     };
   }, [focus]);
+
+  useEffect(() => {
+    if (!me) return;
+    const map = mapRef.current!;
+    const at: L.LatLngTuple = [me.lat, me.lng];
+    map.flyTo(at, Math.max(map.getZoom(), NAME_ZOOM), { duration: 0.8 });
+    const dot = L.marker(at, { icon: L.divIcon({ html: "<span></span>", className: "map-me", iconSize: [0, 0] }), interactive: false, keyboard: false, zIndexOffset: 500 }).addTo(map);
+    return () => {
+      dot.remove();
+    };
+  }, [me]);
 
   return <div ref={box} className="isolate h-full w-full" />;
 }

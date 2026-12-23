@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, Fragment } from "react";
-import { buildingById, COMMENT_REPORT_REASONS, REPORT_REASONS, timeAgo, type Cat, type Coat, type Notice, type Post } from "@/lib/data";
+import { buildingById, BUILDINGS, COMMENT_REPORT_REASONS, distance, REPORT_REASONS, timeAgo, type Cat, type Coat, type Notice, type Post } from "@/lib/data";
 import { createPost, deletePost, fetchReported, fetchReportedComments, linkPost, unlinkPost, setSeenToday, updatePost, fetchCoats, fetchIsAdmin, fetchMyName, fetchNotices, fetchPosts, reportComment, reportPost, setFavorite, setLike, signInWithKakao, type NewPost } from "@/lib/api";
 import { loafCat, sleepingCat } from "@/lib/catArt";
 import { supabase } from "@/lib/supabase";
@@ -109,6 +109,8 @@ export default function App() {
   const [isAdmin, setIsAdmin] = useState(false);
   // 지도에서 찾아 고른 건물.
   const [mapFocus, setMapFocus] = useState<{ id: string; n: number }>();
+  // 지도에 찍을 내 위치. 서버로 보내거나 저장하지 않는다.
+  const [me, setMe] = useState<{ lat: number; lng: number; n: number }>();
   const [draft, setDraft] = useState<UploadDraft>(EMPTY_DRAFT);
   // 고치는 글은 올리던 글과 따로 들고 있어, 고치다 닫아도 쓰던 새 글이 남는다.
   const [editDraft, setEditDraft] = useState<UploadDraft>(EMPTY_DRAFT);
@@ -310,6 +312,20 @@ export default function App() {
     } catch {
       setNotice("묶지 못했어요. 다시 시도해 주세요.");
     }
+  }
+
+  function locate() {
+    setNotice("위치를 찾고 있어요…");
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        const here = { lat: coords.latitude, lng: coords.longitude };
+        if (Math.min(...BUILDINGS.map((b) => distance(here, b))) > 300) return setNotice("지금은 캠퍼스 밖이에요.");
+        setNotice("");
+        setMe((old) => ({ ...here, n: (old?.n ?? 0) + 1 }));
+      },
+      () => setNotice("위치를 알지 못했어요. 위치 권한을 확인해 주세요."),
+      { enableHighAccuracy: true, timeout: 10_000 },
+    );
   }
 
   function showTag(tag: string) {
@@ -626,7 +642,13 @@ export default function App() {
           <h1 className="text-[30px] font-bold leading-[1.28]">{tab === "지도" ? <Logo className="w-[132px]" /> : tab}</h1>
           {userId !== undefined && (
             <div className="flex gap-2">
-            {isAdmin && userId && <button onClick={openNotices} className={pill()}>공지</button>}
+            {/* 공지가 있으면 누구에게나, 관리자에게는 쓸 수 있게 늘 보인다. 새 공지는 점으로 알린다. */}
+            {(!!notices?.length || (isAdmin && userId)) && (
+              <button onClick={openNotices} aria-label={unreadNotice ? "새 공지 보기" : "공지 보기"} className={`${pill()} relative`}>
+                공지
+                {unreadNotice && <span className="absolute right-1 top-1 size-2 rounded-full bg-core" />}
+              </button>
+            )}
             {isAdmin && userId && <button onClick={() => open({ kind: "admin" })} className={pill()}>관리</button>}
             <button onClick={() => (userId ? logout() : open({ kind: "login" }))} className={quiet}>
               {userId ? "로그아웃" : "로그인"}
@@ -649,14 +671,11 @@ export default function App() {
         {tab === "지도" && (
           <div className="h-full px-2">
             <div className="relative isolate h-full overflow-hidden rounded-[30px]">
-              <MapView posts={shown} onSelect={select} focus={mapFocus} />
-              <MapSearch onPick={(b) => setMapFocus((f) => ({ id: b.id, n: (f?.n ?? 0) + 1 }))} />
-              {!!notices?.length && (
-                <button onClick={openNotices} aria-label={unreadNotice ? "새 공지 보기" : "공지 보기"} className="absolute right-3 top-3 z-[1001] flex size-11 items-center justify-center rounded-full border-[1.2px] border-ink bg-paper">
-                  <Icon name="megaphone" />
-                  {unreadNotice && <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-core" />}
-                </button>
-              )}
+              <MapView posts={shown} onSelect={select} focus={mapFocus} me={me} />
+              <MapSearch cats={catList()} onPick={(id) => setMapFocus((f) => ({ id, n: (f?.n ?? 0) + 1 }))} />
+              <button onClick={locate} aria-label="내 위치 보기" className="absolute right-3 top-[68px] z-[1001] flex size-11 items-center justify-center rounded-full border-[1.2px] border-ink bg-paper">
+                <Icon name="locate" />
+              </button>
             </div>
           </div>
         )}
