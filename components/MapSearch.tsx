@@ -32,10 +32,10 @@ export default function MapSearch({ cats, onPick }: { cats: Cat[]; onPick: (buil
     );
   }
   return (
-    <div className="absolute inset-x-3 top-3 z-[1002] overflow-hidden rounded-[28px] border-[1.2px] border-ink bg-paper" onKeyDown={(e) => e.key === "Escape" && close()}>
+    <div className="absolute inset-x-3 top-3 z-[1002] overflow-hidden rounded-[28px] border-[1.2px] border-ink bg-paper has-[input:focus-visible]:outline-[2.5px] has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-ink" onKeyDown={(e) => e.key === "Escape" && close()}>
       <div className="relative flex items-center">
         <Icon name="search" className="pointer-events-none absolute left-4 size-[22px]" />
-        <input autoFocus type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="고양이나 건물 이름으로 찾기" aria-label="고양이나 건물 이름으로 찾기" className={`${field} border-0 pl-12 pr-2`} />
+        <input autoFocus type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="고양이나 건물 이름으로 찾기" aria-label="고양이나 건물 이름으로 찾기" className={`${field} border-0! pl-12 pr-2 outline-none!`} />
         <button onClick={close} aria-label="찾기 닫기" className="flex size-[52px] shrink-0 items-center justify-center">
           <Icon name="close" className="size-5" />
         </button>
