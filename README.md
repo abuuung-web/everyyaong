@@ -137,3 +137,7 @@ docker exec supabase_db_everyyaong psql -U postgres -c "insert into public.admin
 
 - 별도 브랜치 없이 `main`에서 바로 작업합니다. 시작할 때와 푸시하기 전에 `git pull --rebase`로 최신 내용을 받습니다.
 - `.env.local`과 `supabase/.env`는 커밋하지 않습니다.
+
+## 라이선스
+
+[GNU AGPL v3](LICENSE)를 따릅니다. 이 코드를 고쳐서 웹 서비스로 운영하면, 고친 소스 코드도 같은 라이선스로 이용자에게 공개해야 합니다.
