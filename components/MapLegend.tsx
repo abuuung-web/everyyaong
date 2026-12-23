@@ -3,7 +3,7 @@ import { CatFace, Icon } from "./ui";
 
 const count = "flex h-5 min-w-5 items-center justify-center rounded-full bg-ink px-[5px] text-xs font-medium text-paper";
 
-/** 지도 위의 물음표 버튼. 누르면 지도에 그려진 표시들의 뜻을 보여 준다. */
+/** 지도 구석의 색 점 버튼. 누르면 지도에 그려진 표시들의 뜻을 보여 준다. */
 export default function MapLegend() {
   const [open, setOpen] = useState(false);
   const row = (sample: ReactNode, title: string, text: string) => (
@@ -19,7 +19,10 @@ export default function MapLegend() {
     <>
       {/* 지도를 가리지 않게 구석에 작게 둔다. 누르는 영역은 그림보다 넓다. */}
       <button onClick={() => setOpen(!open)} aria-expanded={open} aria-label="지도 보는 법" className="absolute bottom-1 left-1 z-[1001] flex size-11 items-center justify-center">
-        <span className="flex size-7 items-center justify-center rounded-full border-[1.2px] border-ink bg-paper text-sm font-bold">?</span>
+        <span className="flex items-center gap-1 rounded-full bg-paper/80 px-2 py-1.5">
+          <span className="size-2.5 rounded-full bg-rose" />
+          <span className="size-2.5 rounded-full bg-terra" />
+        </span>
       </button>
       {/* 카드 바깥의 지도를 눌러도 닫힌다. */}
       {open && <div onClick={() => setOpen(false)} className="absolute inset-0 z-[1002]" />}
