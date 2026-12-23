@@ -17,6 +17,8 @@ export type PostActions = {
   onSameCat: (post: Post) => void;
   /** 같은 고양이로 묶인 글을 모아 본다. */
   onCat: (post: Post) => void;
+  /** 신고 확인 창을 연다. 관리자에게만 쓰인다. */
+  onAdmin: () => void;
   /** 게시자의 글을 모아 본다. */
   onAuthor: (post: Post) => void;
   /** 잘못 묶인 글을 묶음에서 뺀다. */
@@ -111,8 +113,15 @@ export default function PostCard({ post, sameCat, inCat, inAuthor, isAdmin, repo
           <button onClick={() => actions.onLink(post)} className="mt-1 min-h-11 text-sm text-sub underline">전에 올라온 고양이와 묶기</button>
         ))}
       <p className="mt-2 text-sm text-sub">{post.seenToday ? `오늘 ${post.seenToday}명이 봤어요` : `마지막으로 본 때: ${timeAgo(post.lastSeen)}`}</p>
-      {!!reports && !post.hidden && <p className="mt-3 rounded-[20px] bg-rose p-4 text-sm">신고 {reports}건이 들어온 글이에요. 관리에서 확인해 주세요.</p>}
-      {post.hidden && <p className="mt-3 rounded-[20px] bg-rose p-4 text-sm">{!!reports && `신고 ${reports}건 · `}{post.mine ? "신고가 여러 번 들어와 다른 사람에게는 보이지 않아요. 관리자가 확인하고 있어요." : "신고가 여러 번 들어와 숨겨진 글이에요. 관리자에게만 보여요."}</p>}
+      {reports ? (
+        // 관리자에게만: 누르면 신고 확인 창으로 간다.
+        <button onClick={actions.onAdmin} className="mt-3 flex w-full items-center justify-between gap-3 rounded-[20px] bg-rose p-4 text-left text-sm">
+          <span>{post.hidden ? `신고 ${reports}건이 들어와 숨겨진 글이에요. 관리자에게만 보여요.` : `신고 ${reports}건이 들어온 글이에요.`} <span className="font-bold">관리에서 확인하기</span></span>
+          <span aria-hidden>›</span>
+        </button>
+      ) : (
+        post.hidden && <p className="mt-3 rounded-[20px] bg-rose p-4 text-sm">{post.mine ? "신고가 여러 번 들어와 다른 사람에게는 보이지 않아요. 관리자가 확인하고 있어요." : "신고가 여러 번 들어와 숨겨진 글이에요. 관리자에게만 보여요."}</p>
+      )}
       <div className="mt-4 flex items-center gap-5 border-t-[1.2px] border-line pt-1 text-[15px]">
         <button onClick={() => actions.onComments(post)} className="min-h-11 font-medium">{post.comments ? `댓글 ${post.comments}개` : "댓글 달기"}</button>
         <button onClick={() => actions.onShare(post)} className="min-h-11 font-medium">공유하기</button>

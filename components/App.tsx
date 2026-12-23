@@ -434,6 +434,8 @@ export default function App() {
     onSeen: markSighting,
     onSameCat: startSameCat,
     onCat: (post) => open({ kind: "cat", id: post.catId }),
+    // 신고 확인 창에서 넘어온 글이면 그 창으로 돌아가고, 아니면 새로 연다.
+    onAdmin: () => (sheets.at(-2)?.kind === "admin" ? close() : open({ kind: "admin" })),
     onAuthor: (post) => open({ kind: "author", id: post.authorKey }),
     onUnlink: unlink,
     onLink: (post) => open({ kind: "link", id: post.id }),
