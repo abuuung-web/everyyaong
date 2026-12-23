@@ -36,6 +36,9 @@ export default function MapView({ posts, onSelect, focus, me }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const layer = useRef<L.LayerGroup>(null);
   const mapRef = useRef<L.Map>(null);
+  /** 찾기로 고른 건물. 이름이 겹칠 때 이 건물의 이름을 먼저 보여 준다. */
+  const focused = useRef<string>(undefined);
+  const arrangeRef = useRef<() => void>(undefined);
 
   useEffect(() => {
     const map = L.map(box.current!, {
@@ -75,13 +78,13 @@ export default function MapView({ posts, onSelect, focus, me }: Props) {
     group.clearLayers();
     const placed: { at: L.LatLngTuple; button: HTMLButtonElement; worry: boolean }[] = [];
     const byBuilding = Map.groupBy(posts, (p) => p.buildingId);
-    const labels: { at: L.LatLngTuple; name: HTMLSpanElement; top: number }[] = [];
+    const labels: { id: string; at: L.LatLngTuple; name: HTMLSpanElement; top: number }[] = [];
     const names = L.layerGroup(
       BUILDINGS.map((b) => {
         const name = document.createElement("span");
         name.textContent = b.name;
         // top은 건물 자리에서 이름까지의 거리로, globals.css의 .map-name과 맞춘다.
-        labels.push({ at: [b.lat, b.lng], name, top: byBuilding.has(b.id) ? 32 : 8 });
+        labels.push({ id: b.id, at: [b.lat, b.lng], name, top: byBuilding.has(b.id) ? 32 : 8 });
         return L.marker([b.lat, b.lng], {
           icon: L.divIcon({ html: name, className: `map-name ${byBuilding.has(b.id) ? "under-cat" : ""}`, iconSize: [0, 0] }),
           interactive: false,
@@ -141,7 +144,8 @@ export default function MapView({ posts, onSelect, focus, me }: Props) {
       else names.remove();
       // 먼저 자리 잡은 이름과 겹치는 이름은 숨긴다. 확대하면 자리가 생겨 다시 보인다.
       const taken: { x: number; y: number; w: number; h: number }[] = [];
-      for (const { at, name, top } of map.hasLayer(names) ? labels : []) {
+      const first = labels.filter((l) => l.id === focused.current);
+      for (const { at, name, top } of map.hasLayer(names) ? [...first, ...labels.filter((l) => !first.includes(l))] : []) {
         const center = map.latLngToLayerPoint(at);
         const w = name.offsetWidth + 6;
         const h = name.offsetHeight + 2;
@@ -165,6 +169,7 @@ export default function MapView({ posts, onSelect, focus, me }: Props) {
       }
     };
     arrange();
+    arrangeRef.current = arrange;
     map.on("zoomend", arrange);
     return () => {
       map.off("zoomend", arrange);
@@ -177,15 +182,21 @@ export default function MapView({ posts, onSelect, focus, me }: Props) {
     if (!building) return;
     const map = mapRef.current!;
     const at: L.LatLngTuple = [building.lat, building.lng];
+    focused.current = building.id;
+    arrangeRef.current?.();
     // 건물 이름이 보이는 배율까지 다가간다.
     map.flyTo(at, Math.max(map.getZoom(), NAME_ZOOM + 0.5), { duration: 0.8 });
     const ring = L.marker(at, { icon: L.divIcon({ html: "<span></span>", className: "map-focus", iconSize: [0, 0] }), interactive: false, keyboard: false, zIndexOffset: -950 }).addTo(map);
     // 지도를 누르면 짚어 둔 동그라미를 지운다.
-    const clear = () => ring.remove();
+    const clear = () => {
+      ring.remove();
+      focused.current = undefined;
+      arrangeRef.current?.();
+    };
     map.once("click", clear);
     return () => {
       map.off("click", clear);
-      ring.remove();
+      clear();
     };
   }, [focus]);
 
