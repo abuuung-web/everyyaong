@@ -1,12 +1,11 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { buildingById, COMMENT_REPORT_REASONS, REPORT_REASONS, timeAgo, type AddedPhoto, type Coat, type Notice, type Post } from "@/lib/data";
-import { createPost, deleteAddedPhoto, deletePost, setSeenToday, updatePost, fetchCoats, fetchIsAdmin, fetchMyName, fetchNotices, fetchPosts, reportComment, reportPost, setFavorite, setLike, signInWithKakao, type NewPost } from "@/lib/api";
+import { buildingById, COMMENT_REPORT_REASONS, REPORT_REASONS, timeAgo, type Cat, type Coat, type Notice, type Post } from "@/lib/data";
+import { createPost, deletePost, setSeenToday, updatePost, fetchCoats, fetchIsAdmin, fetchMyName, fetchNotices, fetchPosts, reportComment, reportPost, setFavorite, setLike, signInWithKakao, type NewPost } from "@/lib/api";
 import { loafCat, sleepingCat } from "@/lib/catArt";
 import { supabase } from "@/lib/supabase";
 import { captionTags, popularTags, searchPosts } from "@/lib/tags";
 import { useSheets, type SheetState } from "@/lib/useSheets";
-import AddPhotos, { MAX_ADDED } from "./AddPhotos";
 import AdminPanel from "./AdminPanel";
 import CoatPanel from "./CoatPanel";
 import CommentPanel from "./CommentPanel";
@@ -114,6 +113,19 @@ export default function App() {
   const { sheets, open, replace, close, closeAll, top } = useSheets();
 
   const shown = useMemo(() => (coat ? posts.filter((p) => p.coat === coat) : posts), [posts, coat]);
+  // 같은 고양이로 묶인 글. posts가 최신순이라 묶음 안에서도 최신순이다.
+  const byCat = useMemo(() => Map.groupBy(posts, (p) => p.catId), [posts]);
+  /** 묶인 글 가운데 가장 먼저 붙은 이름. */
+  const catName = useCallback((id: string) => byCat.get(id)?.findLast((p) => p.catName)?.catName ?? "", [byCat]);
+  /** 올릴 때 고를 수 있는 고양이 목록. except 글은 빼고 센다(고치는 글 자신). */
+  const catList = useCallback(
+    (except?: string): Cat[] =>
+      [...byCat].flatMap(([id, all]) => {
+        const list = all.filter((p) => p.id !== except);
+        return list.length ? [{ id, name: catName(id), thumb: list[0].thumb, buildingId: list[0].buildingId, coat: list[0].coat, count: list.length }] : [];
+      }),
+    [byCat, catName],
+  );
   const select = useCallback((id: string) => open({ kind: "building", id }), [open]);
 
   const refresh = useCallback(async () => {
@@ -220,9 +232,10 @@ export default function App() {
   async function favorite(post: Post) {
     if (!userId) return open({ kind: "login" });
     const favorited = !post.favorited;
-    setPosts((all) => all.map((p) => (p.id === post.id ? { ...p, favorited } : p)));
+    // 관심은 고양이 단위라서 같은 고양이로 묶인 글이 함께 바뀐다.
+    setPosts((all) => all.map((p) => (p.catId === post.catId ? { ...p, favorited } : p)));
     try {
-      await setFavorite(post.id, favorited);
+      await setFavorite(post.catId, favorited);
     } catch {
       setNotice("관심 고양이를 저장하지 못했어요.");
       refresh();
@@ -239,16 +252,6 @@ export default function App() {
     } catch {
       setNotice("저장하지 못했어요. 다시 시도해 주세요.");
       refresh();
-    }
-  }
-
-  async function removeAdded(photo: AddedPhoto) {
-    if (!window.confirm("이 사진을 지울까요? 되돌릴 수 없어요.")) return;
-    try {
-      await deleteAddedPhoto(photo);
-      await refresh();
-    } catch {
-      setNotice("사진을 지우지 못했어요. 다시 시도해 주세요.");
     }
   }
 
@@ -284,6 +287,7 @@ export default function App() {
       // 한마디 속 #태그는 한마디를 고치면 함께 바뀌도록 따로 두지 않는다.
       tags: post.tags.filter((t) => !inCaption.includes(t)),
       traits: post.traits,
+      catId: post.catId,
       tagText: "",
     });
     open({ kind: "edit", id: post.id });
@@ -338,6 +342,12 @@ export default function App() {
     else replace({ kind: "building", id: post.buildingId });
   }
 
+  /** 이 글의 고양이를 나도 만났다고 새 글을 쓴다. 건물, 생김새, 이름을 미리 채운다. */
+  function startSameCat(post: Post) {
+    setDraft((d) => ({ ...d, catId: post.catId, buildingId: post.buildingId, coat: post.coat, catName: d.catName || catName(post.catId) }));
+    open(userId ? { kind: "upload" } : { kind: "login", thenUpload: true });
+  }
+
   function startUpload(buildingId?: string) {
     if (buildingId) setDraft((d) => ({ ...d, buildingId }));
     open(userId ? { kind: "upload" } : { kind: "login", thenUpload: true });
@@ -368,11 +378,12 @@ export default function App() {
     onDelete: remove,
     onEdit: startEdit,
     onSeen: markSighting,
-    onAddPhotos: (post) => open(userId ? { kind: "addPhotos", id: post.id } : { kind: "login" }),
-    onRemoveAdded: removeAdded,
+    onSameCat: startSameCat,
+    onCat: (post) => open({ kind: "cat", id: post.catId }),
     onZoom: (photos, index) => open({ kind: "viewer", photos, index }),
   };
-  const card = (p: Post) => <PostCard key={p.id} post={p} isAdmin={isAdmin} actions={actions} />;
+  const sameCat = (p: Post) => ({ count: byCat.get(p.catId)?.length ?? 1, name: catName(p.catId) });
+  const card = (p: Post) => <PostCard key={p.id} post={p} sameCat={sameCat(p)} actions={actions} />;
 
   function renderSheet(sheet: SheetState) {
     switch (sheet.kind) {
@@ -408,6 +419,7 @@ export default function App() {
           <Sheet key="upload" title="고양이 사진 올리기" onClose={close}>
             <UploadForm
               coats={officialCoats}
+              cats={catList()}
               popularTags={popularTags(posts)}
               draft={draft}
               onDraft={(patch) => setDraft((d) => ({ ...d, ...patch }))}
@@ -425,6 +437,7 @@ export default function App() {
             {post && (
               <UploadForm
                 coats={officialCoats}
+                cats={catList(post.id)}
                 popularTags={popularTags(posts)}
                 draft={editDraft}
                 onDraft={(patch) => setEditDraft((d) => ({ ...d, ...patch }))}
@@ -438,25 +451,12 @@ export default function App() {
           </Sheet>
         );
       }
-      case "addPhotos": {
-        const post = posts.find((p) => p.id === sheet.id);
+      case "cat": {
+        const list = byCat.get(sheet.id) ?? [];
         return (
-          <Sheet key="addPhotos" title="사진 더하기" note={post && (post.catName || `${buildingById.get(post.buildingId)!.name} 고양이`)} onClose={close}>
-            {post && (
-              <AddPhotos
-                postId={post.id}
-                room={MAX_ADDED - post.added.length}
-                author={author}
-                named={named}
-                onAuthor={setAuthor}
-                onDone={async () => {
-                  await refresh();
-                  setNamed(true);
-                  close();
-                  setNotice("사진을 더했어요.");
-                }}
-              />
-            )}
+          <Sheet key="cat" title={catName(sheet.id) || "같은 고양이"} note={list.length ? `이 고양이를 만난 글 ${list.length}개` : undefined} onClose={close}>
+            {list.map((p) => <PostCard key={p.id} post={p} sameCat={sameCat(p)} inCat actions={actions} />)}
+            {loaded && list.length === 0 && <p className="px-5 pb-8 text-sub">지워졌거나 볼 수 없는 고양이예요.</p>}
           </Sheet>
         );
       }

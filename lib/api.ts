@@ -27,6 +27,8 @@ export type NewPost = {
   caption: string;
   tags: string[];
   traits: string[];
+  /** 전에 올라온 고양이와 같은 고양이면 그 고양이. 없으면 새 고양이가 된다. */
+  catId?: string;
   author: string;
 };
 
@@ -43,6 +45,7 @@ export async function fetchPosts(): Promise<Post[]> {
     .filter((row) => buildingById.has(row.building_id))
     .map((row) => ({
       id: row.id,
+      catId: row.cat_id,
       photoPaths: row.photo_paths,
       photos: photoUrls(row.photo_paths),
       thumb: photoUrls([thumbPath(row.photo_paths[0])])[0],
@@ -55,14 +58,6 @@ export async function fetchPosts(): Promise<Post[]> {
       caption: row.caption,
       tags: row.tags,
       traits: row.traits,
-      added: (row.added as { id: string; path: string; created_at: string; author: string | null; mine: boolean }[]).map((a) => ({
-        id: a.id,
-        path: a.path,
-        photo: photoUrls([a.path])[0],
-        createdAt: Date.parse(a.created_at),
-        author: a.author,
-        mine: a.mine,
-      })),
       seenToday: row.seen_today,
       seenByMe: row.seen_by_me,
       lastSeen: Date.parse(row.last_seen),
@@ -112,6 +107,7 @@ export async function createPost(draft: NewPost) {
     caption: draft.caption,
     tags: draft.tags,
     traits: draft.traits,
+    cat_id: draft.catId ?? null,
   });
   if (error) {
     await removePhotos(paths);
@@ -123,39 +119,15 @@ export async function createPost(draft: NewPost) {
 export async function updatePost(id: string, post: Omit<NewPost, "photos" | "author">) {
   const { error } = await supabase
     .from("posts")
-    .update({ building_id: post.buildingId, coat: post.coat, cat_name: post.catName, ...healthColumns(post.healths), fed: post.fed, caption: post.caption, tags: post.tags, traits: post.traits })
+    .update({ building_id: post.buildingId, coat: post.coat, cat_name: post.catName, ...healthColumns(post.healths), fed: post.fed, caption: post.caption, tags: post.tags, traits: post.traits, cat_id: post.catId ?? null })
     .eq("id", id);
   if (error) throw error;
 }
 
 export async function deletePost(post: { id: string; photoPaths: string[] }) {
-  // 다른 사람이 더한 사진 파일은 글이 있는 동안에만 지울 수 있어 먼저 지운다.
-  const added = await supabase.from("post_photos").select("photo_path").eq("post_id", post.id);
-  if (added.error) throw added.error;
-  await removePhotos(added.data.map((row) => row.photo_path));
   const { error } = await supabase.from("posts").delete().eq("id", post.id);
   if (error) throw error;
   await removePhotos(post.photoPaths);
-}
-
-/** 이미 있는 고양이 글에 사진을 더한다. 처음이면 공개 이름도 함께 정한다. */
-export async function addPhotos(postId: string, added: Blob[], author?: string) {
-  if (author) await saveMyName(author);
-  const paths = added.map(() => `${crypto.randomUUID()}.jpg`);
-  const uploads = await Promise.all(added.map((photo, i) => photos.upload(paths[i], photo, UPLOAD)));
-  const failed = uploads.find((u) => u.error);
-  const { error } = failed ?? (await supabase.from("post_photos").insert(paths.map((photo_path) => ({ post_id: postId, photo_path }))));
-  if (error) {
-    await removePhotos(paths);
-    throw error;
-  }
-}
-
-/** 더한 사진 한 장을 지운다. 올린 사람, 글쓴이, 관리자가 할 수 있다. */
-export async function deleteAddedPhoto(photo: { id: string; path: string }) {
-  await removePhotos([photo.path]);
-  const { error } = await supabase.from("post_photos").delete().eq("id", photo.id);
-  if (error) throw error;
 }
 
 export async function setSeenToday(postId: string, seen: boolean) {
@@ -173,12 +145,6 @@ export async function deleteAccount() {
   const mine = await supabase.from("posts").select("photo_paths").eq("user_id", auth.session.user.id);
   if (mine.error) throw mine.error;
   await removePhotos(mine.data.flatMap((row) => row.photo_paths));
-  // 내 글에 다른 사람이 더한 사진과, 내가 다른 글에 더한 사진.
-  const added = await supabase.from("feed").select("added").eq("mine", true);
-  if (added.error) throw added.error;
-  const elsewhere = await supabase.from("post_photos").select("photo_path").eq("user_id", auth.session.user.id);
-  if (elsewhere.error) throw elsewhere.error;
-  await removePhotos([...added.data.flatMap((row) => (row.added as { path: string }[]).map((a) => a.path)), ...elsewhere.data.map((row) => row.photo_path)]);
   const chats = await supabase.from("chat_list").select("photo_path").eq("mine", true).not("photo_path", "is", null);
   if (chats.error) throw chats.error;
   await removePhotos(chats.data.map((row) => row.photo_path));
@@ -195,10 +161,11 @@ export async function setLike(postId: string, liked: boolean) {
   if (error) throw error;
 }
 
-export async function setFavorite(postId: string, favorited: boolean) {
+/** 관심은 고양이 단위로 저장한다. 같은 고양이로 묶인 글이 모두 관심 글이 된다. */
+export async function setFavorite(catId: string, favorited: boolean) {
   const { error } = favorited
-    ? await supabase.from("favorites").insert({ post_id: postId })
-    : await supabase.from("favorites").delete().eq("post_id", postId);
+    ? await supabase.from("favorites").insert({ cat_id: catId })
+    : await supabase.from("favorites").delete().eq("cat_id", catId);
   if (error) throw error;
 }
 
@@ -377,11 +344,10 @@ export async function fetchIsAdmin() {
 export async function fetchReported(): Promise<ReportedPost[]> {
   const { data, error } = await supabase.rpc("reported_posts");
   if (error) throw error;
-  return (data as { id: string; photo_paths: string[]; added: { id: string; path: string }[]; building_id: string; cat_name: string; caption: string; created_at: string; reasons: string[]; hidden: boolean }[]).map((row) => ({
+  return (data as { id: string; photo_paths: string[]; building_id: string; cat_name: string; caption: string; created_at: string; reasons: string[]; hidden: boolean }[]).map((row) => ({
     id: row.id,
     photoPaths: row.photo_paths,
     photos: photoUrls(row.photo_paths),
-    added: row.added.map((a) => ({ ...a, photo: photoUrls([a.path])[0] })),
     buildingId: row.building_id,
     catName: row.cat_name,
     caption: row.caption,

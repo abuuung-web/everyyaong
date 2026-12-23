@@ -25,8 +25,6 @@ export type ReportedPost = {
   createdAt: number;
   reasons: string[];
   hidden: boolean;
-  /** 다른 사람이 더한 사진. */
-  added: { id: string; path: string; photo: string }[];
 };
 
 export const HEALTH = ["건강해 보여요", "조금 걱정돼요", "다친 것 같아요", "임신한 것 같아요", "감기 걸린 것 같아요", "눈곱이 끼었어요", "잘 모르겠어요"] as const;
@@ -40,11 +38,13 @@ export const ALONE: Health[] = ["건강해 보여요", "잘 모르겠어요"];
 /** 글에 고를 수 있는 외모 특징. */
 export const TRAITS = ["중성화(귀 잘림)", "꼬리 잘림", "장화 야옹이"] as const;
 
-/** 다른 사람이 글에 더한 사진. */
-export type AddedPhoto = { id: string; path: string; photo: string; createdAt: number; author: string | null; mine: boolean };
+/** 같은 고양이로 묶인 글들. 올릴 때 "전에 본 고양이"로 고른다. */
+export type Cat = { id: string; name: string; thumb: string; buildingId: string; coat: string; count: number };
 
 export type Post = {
   id: string;
+  /** 같은 고양이를 올린 글은 이 값이 같다. 관심 저장도 고양이 단위다. */
+  catId: string;
   /** 첫 장이 대표 사진이다. */
   photos: string[];
   /** 지도와 목록에 쓰는 작은 대표 사진. */
@@ -61,11 +61,10 @@ export type Post = {
   caption: string;
   tags: string[];
   traits: string[];
-  added: AddedPhoto[];
   /** 오늘 "봤어요"를 남긴 사람 수와 내가 남겼는지. */
   seenToday: number;
   seenByMe: boolean;
-  /** 글, 더한 사진, "봤어요" 가운데 가장 최근 시각. */
+  /** 글을 올린 때와 "봤어요" 가운데 가장 최근 시각. */
   lastSeen: number;
   createdAt: number;
   likes: number;

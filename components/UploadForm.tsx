@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element */
 import { useState, type ChangeEvent, type FormEvent } from "react";
 import type { NewPost } from "@/lib/api";
-import { ALONE, buildingById, BUILDINGS, distance, HEALTH, TRAITS, type Health } from "@/lib/data";
+import { ALONE, buildingById, BUILDINGS, distance, HEALTH, TRAITS, type Cat, type Health } from "@/lib/data";
 import { resize } from "@/lib/resize";
 import { searchBuildings } from "@/lib/searchBuildings";
 import { captionTags, mergeTags, parseTags } from "@/lib/tags";
@@ -21,12 +21,16 @@ export type UploadDraft = {
   caption: string;
   tags: string[];
   traits: string[];
+  /** 전에 올라온 고양이와 같은 고양이로 고른 경우. */
+  catId?: string;
   tagText: string;
 };
 export const EMPTY_DRAFT: UploadDraft = { photos: [], healths: [], fed: false, catName: "", caption: "", tags: [], traits: [], tagText: "" };
 
 type Props = {
   coats: string[];
+  /** 이미 올라온 고양이들. 같은 고양이를 골라 글을 묶는다. */
+  cats: Cat[];
   popularTags: string[];
   draft: UploadDraft;
   onDraft: (patch: Partial<UploadDraft>) => void;
@@ -38,15 +42,15 @@ type Props = {
   editing?: string[];
 };
 
-export default function UploadForm({ coats, popularTags, draft, onDraft, onReset, author, onAuthor, onSubmit, editing }: Props) {
-  const { photos, buildingId, coat, healths, fed, catName, caption, tags, traits, tagText } = draft;
+export default function UploadForm({ coats, cats, popularTags, draft, onDraft, onReset, author, onAuthor, onSubmit, editing }: Props) {
+  const { photos, buildingId, coat, healths, fed, catName, caption, tags, traits, catId, tagText } = draft;
   const building = buildingId ? buildingById.get(buildingId) : undefined;
   const [query, setQuery] = useState("");
   const [photoError, setPhotoError] = useState("");
   const [placeNote, setPlaceNote] = useState("");
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState("");
-  const [restored, setRestored] = useState(!editing && !!(photos.length || coat || healths.length || catName || caption || tags.length || traits.length));
+  const [restored, setRestored] = useState(!editing && !!(photos.length || coat || healths.length || catName || caption || tags.length || traits.length || catId));
 
   async function pickPhotos(e: ChangeEvent<HTMLInputElement>) {
     const files = [...(e.target.files ?? [])];
@@ -91,7 +95,7 @@ export default function UploadForm({ coats, popularTags, draft, onDraft, onReset
     setSending(true);
     setSendError("");
     try {
-      await onSubmit({ photos: photos.map((p) => p.blob), buildingId: building.id, coat, catName: catName.trim(), healths, fed, caption: caption.trim(), tags: mergeTags(tags, parseTags(tagText), captionTags(caption)), traits, author: author.trim() });
+      await onSubmit({ photos: photos.map((p) => p.blob), buildingId: building.id, coat, catName: catName.trim(), healths, fed, caption: caption.trim(), tags: mergeTags(tags, parseTags(tagText), captionTags(caption)), traits, catId, author: author.trim() });
     } catch {
       setSendError(`${editing ? "고치지" : "올리지"} 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.`);
       setSending(false);
@@ -102,6 +106,18 @@ export default function UploadForm({ coats, popularTags, draft, onDraft, onReset
   function toggleHealth(h: Health) {
     if (healths.includes(h)) onDraft({ healths: healths.filter((x) => x !== h) });
     else onDraft({ healths: ALONE.includes(h) ? [h] : [...healths.filter((x) => !ALONE.includes(x)), h] });
+  }
+
+  // 고른 건물에서 만난 고양이를 먼저, 그다음 생김새가 같은 고양이를 보여 준다. 이미 고른 고양이는 맨 앞에 둔다.
+  const rank = (c: Cat) => (c.id === catId ? 0 : c.buildingId === buildingId ? 1 : 2);
+  const known = cats
+    .filter((c) => c.id === catId || c.buildingId === buildingId || c.coat === coat)
+    .sort((a, b) => rank(a) - rank(b))
+    .slice(0, 12);
+
+  function pickCat(c: Cat) {
+    if (c.id === catId) onDraft({ catId: undefined });
+    else onDraft({ catId: c.id, coat: coat ?? c.coat, catName: catName || c.name });
   }
 
   const found = query.trim() ? searchBuildings(query) : [];
@@ -196,6 +212,31 @@ export default function UploadForm({ coats, popularTags, draft, onDraft, onReset
         </div>
       </fieldset>
 
+      {known.length > 0 && (
+        <fieldset>
+          <legend className="font-bold">전에 올라온 고양이인가요? <span className="font-normal text-sub">(선택)</span></legend>
+          <p className="mb-2.5 mt-1 text-sm text-sub">같은 고양이를 고르면 글이 한 고양이로 묶여요.</p>
+          <div className="-mx-5 flex gap-2 overflow-x-auto px-5 py-0.5 [scrollbar-width:none]">
+            {known.map((c) => (
+              <button key={c.id} type="button" aria-pressed={c.id === catId} onClick={() => pickCat(c)} className={`w-[104px] shrink-0 overflow-hidden rounded-[20px] border-2 text-left ${c.id === catId ? "border-ink bg-lav" : "border-transparent bg-sand"}`}>
+                <img src={c.thumb} alt="" className="aspect-square w-full bg-line object-cover" />
+                <span className="block truncate px-2.5 pt-1.5 text-[13px] font-medium">{c.name || `${c.coat} 고양이`}</span>
+                <span className="block truncate px-2.5 pb-2 text-xs text-sub">{buildingById.get(c.buildingId)!.name}{c.count > 1 && ` · 글 ${c.count}개`}</span>
+              </button>
+            ))}
+          </div>
+        </fieldset>
+      )}
+
+      <fieldset>
+        <legend className="mb-2.5 font-bold">외모 특징은 어떤가요? <span className="font-normal text-sub">(선택, 여러 개)</span></legend>
+        <div className="flex flex-wrap gap-2">
+          {TRAITS.map((t) => (
+            <button key={t} type="button" aria-pressed={traits.includes(t)} onClick={() => onDraft({ traits: traits.includes(t) ? traits.filter((x) => x !== t) : [...traits, t] })} className={pill(traits.includes(t))}>{t}</button>
+          ))}
+        </div>
+      </fieldset>
+
       <fieldset>
         <legend className="mb-2.5 font-bold">오늘 상태는 어때 보였나요? <span className="font-normal text-sub">(여러 개)</span></legend>
         <div className="flex flex-wrap gap-2">
@@ -207,15 +248,6 @@ export default function UploadForm({ coats, popularTags, draft, onDraft, onReset
           <input type="checkbox" checked={fed} onChange={(e) => onDraft({ fed: e.target.checked })} className="size-5 accent-ink" />
           먹이를 줬어요
         </label>
-      </fieldset>
-
-      <fieldset>
-        <legend className="mb-2.5 font-bold">외모 특징은 어떤가요? <span className="font-normal text-sub">(선택, 여러 개)</span></legend>
-        <div className="flex flex-wrap gap-2">
-          {TRAITS.map((t) => (
-            <button key={t} type="button" aria-pressed={traits.includes(t)} onClick={() => onDraft({ traits: traits.includes(t) ? traits.filter((x) => x !== t) : [...traits, t] })} className={pill(traits.includes(t))}>{t}</button>
-          ))}
-        </div>
       </fieldset>
 
       <div className="space-y-4">

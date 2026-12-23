@@ -1,4 +1,4 @@
-import { buildingById, timeAgo, type AddedPhoto, type Post } from "@/lib/data";
+import { buildingById, timeAgo, type Post } from "@/lib/data";
 import { captionTags, splitCaption } from "@/lib/tags";
 import Photos from "./Photos";
 import { healthColor, Icon, pill, round } from "./ui";
@@ -13,12 +13,23 @@ export type PostActions = {
   onDelete: (post: Post) => void;
   onEdit: (post: Post) => void;
   onSeen: (post: Post) => void;
-  onAddPhotos: (post: Post) => void;
-  onRemoveAdded: (photo: AddedPhoto) => void;
+  /** 같은 고양이를 새 글로 올린다. */
+  onSameCat: (post: Post) => void;
+  /** 같은 고양이로 묶인 글을 모아 본다. */
+  onCat: (post: Post) => void;
   onZoom: (photos: string[], index: number) => void;
 };
 
-export default function PostCard({ post, isAdmin, actions }: { post: Post; isAdmin: boolean; actions: PostActions }) {
+type Props = {
+  post: Post;
+  /** 같은 고양이로 묶인 글 수와, 그 글들에서 읽은 고양이 이름. */
+  sameCat: { count: number; name: string };
+  /** 고양이 모아 보기 안에서는 모아 보기 버튼을 숨긴다. */
+  inCat?: boolean;
+  actions: PostActions;
+};
+
+export default function PostCard({ post, sameCat, inCat, actions }: Props) {
   const building = buildingById.get(post.buildingId)!;
   const inCaption = captionTags(post.caption);
   const showTag = (tag: string) => actions.onTag(tag.replace("#", "").toLowerCase());
@@ -27,20 +38,12 @@ export default function PostCard({ post, isAdmin, actions }: { post: Post; isAdm
   return (
     <article className="px-5 pb-3 pt-2">
       <Photos
-        items={[
-          ...post.photos.map((url, i) => ({ url, alt: `${building.name}에서 만난 ${post.coat} 고양이${post.photos.length > 1 ? `, ${i + 1}번째 사진` : ""}` })),
-          ...post.added.map((a) => ({
-            url: a.photo,
-            alt: `${a.author ?? "다른 사람"} 님이 더한 사진`,
-            note: `${a.author ?? "다른 사람"} 님이 더한 사진 · ${timeAgo(a.createdAt)}`,
-            onRemove: a.mine || post.mine || isAdmin ? () => actions.onRemoveAdded(a) : undefined,
-          })),
-        ]}
-        onZoom={(i) => actions.onZoom([...post.photos, ...post.added.map((a) => a.photo)], i)}
+        items={post.photos.map((url, i) => ({ url, alt: `${building.name}에서 만난 ${post.coat} 고양이${post.photos.length > 1 ? `, ${i + 1}번째 사진` : ""}` }))}
+        onZoom={(i) => actions.onZoom(post.photos, i)}
       />
       <header className="mt-4 flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="text-xl font-bold leading-snug">{post.catName || `${building.name} 고양이`}</h3>
+          <h3 className="text-xl font-bold leading-snug">{post.catName || sameCat.name || `${building.name} 고양이`}</h3>
           <p className="mt-0.5 text-sm text-sub">{[building.name, timeAgo(post.createdAt), post.author].filter(Boolean).join(" · ")}</p>
         </div>
         <div className="flex shrink-0 gap-2">
@@ -73,11 +76,17 @@ export default function PostCard({ post, isAdmin, actions }: { post: Post; isAdm
           <Icon name="eye" className="size-5" />
           오늘 봤어요
         </button>
-        <button onClick={() => actions.onAddPhotos(post)} className={pill()}>
-          <Icon name="plus" className="size-5" />
-          사진 더하기
+        <button onClick={() => actions.onSameCat(post)} className={pill()}>
+          <Icon name="camera" className="size-5" />
+          나도 만났어요
         </button>
       </div>
+      {sameCat.count > 1 && !inCat && (
+        <button onClick={() => actions.onCat(post)} className="mt-3 flex min-h-12 w-full items-center justify-between rounded-full bg-sand px-5 text-left text-[15px] font-medium">
+          이 고양이를 만난 글 {sameCat.count}개
+          <Icon name="right" className="size-5" />
+        </button>
+      )}
       <p className="mt-2 text-sm text-sub">{post.seenToday ? `오늘 ${post.seenToday}명이 봤어요` : `마지막으로 본 때: ${timeAgo(post.lastSeen)}`}</p>
       {post.hidden && <p className="mt-3 rounded-[20px] bg-rose p-4 text-sm">신고가 여러 번 들어와 다른 사람에게는 보이지 않아요. 관리자가 확인하고 있어요.</p>}
       <div className="mt-4 flex items-center gap-5 border-t-[1.2px] border-line pt-1 text-[15px]">

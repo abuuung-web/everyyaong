@@ -1,6 +1,6 @@
 /* eslint-disable @next/next/no-img-element */
 import { useEffect, useState } from "react";
-import { clearChatReports, clearCommentReports, clearReports, deleteAddedPhoto, deleteChat, deleteComment, deletePost, fetchReported, fetchReportedChats, fetchReportedComments } from "@/lib/api";
+import { clearChatReports, clearCommentReports, clearReports, deleteChat, deleteComment, deletePost, fetchReported, fetchReportedChats, fetchReportedComments } from "@/lib/api";
 import { buildingById, timeAgo, type ReportedChat, type ReportedComment, type ReportedPost } from "@/lib/data";
 import { pill } from "./ui";
 
@@ -34,17 +34,6 @@ export default function AdminPanel({ onChange }: { onChange: () => Promise<void>
     }
   }
 
-  async function removeAdded(postId: string, photo: { id: string; path: string }) {
-    setError("");
-    try {
-      await deleteAddedPhoto(photo);
-      setPosts((all) => all?.map((p) => (p.id === postId ? { ...p, added: p.added.filter((a) => a.id !== photo.id) } : p)));
-      await onChange();
-    } catch {
-      setError("처리하지 못했어요. 다시 시도해 주세요.");
-    }
-  }
-
   return (
     <div className="space-y-2 px-5 pb-5 pt-1">
       {error && <p role="alert" className="pb-3 text-danger">{error}</p>}
@@ -54,12 +43,6 @@ export default function AdminPanel({ onChange }: { onChange: () => Promise<void>
           <div className="flex gap-3">
             <div className="flex w-28 shrink-0 flex-col gap-2">
               {p.photos.map((photo) => <img key={photo} src={photo} alt="신고된 사진" className="size-28 rounded-[18px] bg-line object-cover" />)}
-              {p.added.map((a) => (
-                <div key={a.id}>
-                  <img src={a.photo} alt="다른 사람이 더한 사진" className="size-28 rounded-[18px] bg-line object-cover" />
-                  <button onClick={() => window.confirm("더한 사진 한 장만 지울까요? 되돌릴 수 없어요.") && removeAdded(p.id, a)} className="min-h-11 w-full text-sm text-danger">이 사진만 지우기</button>
-                </div>
-              ))}
             </div>
             <div className="min-w-0 text-sm">
               <p className="text-base font-bold">{p.catName || `${buildingById.get(p.buildingId)?.name ?? p.buildingId} 고양이`}</p>

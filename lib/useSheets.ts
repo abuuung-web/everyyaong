@@ -7,7 +7,7 @@ export type SheetState =
   | { kind: "post"; id: string }
   | { kind: "upload" }
   | { kind: "edit"; id: string }
-  | { kind: "addPhotos"; id: string }
+  | { kind: "cat"; id: string }
   | { kind: "viewer"; photos: string[]; index: number }
   | { kind: "login"; thenUpload?: boolean }
   | { kind: "report"; post: Post }
