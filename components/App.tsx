@@ -28,6 +28,7 @@ type Tab = (typeof TABS)[number];
 // 카카오 로그인은 페이지를 떠났다 돌아오므로, 올리려던 건물을 잠깐 적어 둔다.
 const RESUME_UPLOAD = "resumeUpload";
 // 소개 화면을 이미 본 휴대폰인지 적어 둔다.
+const FAVORITE_VIEW = "favoriteView";
 const SEEN_INTRO = "seenIntro";
 /** 건물에서 이만큼(m) 안에 있으면 현장에서 본 것으로 친다. 실내에서는 위치가 흔들려 넉넉히 둔다. */
 const ON_SITE = 150;
@@ -162,6 +163,8 @@ export default function App() {
   const [editDraft, setEditDraft] = useState<UploadDraft>(EMPTY_DRAFT);
   const [author, setAuthor] = useState("");
   const [intro, setIntro] = useState(() => !localStorage.getItem(SEEN_INTRO));
+  // 관심 탭은 작은 사진 목록이 기본이고, 큰 사진으로 보는 갤러리를 고를 수 있다.
+  const [gallery, setGallery] = useState(() => localStorage.getItem(FAVORITE_VIEW) === "gallery");
   const [named, setNamed] = useState(false);
   const [query, setQuery] = useState("");
   const feed = useRef<HTMLDivElement>(null);
@@ -846,7 +849,41 @@ export default function App() {
                 <Icon name="right" className="size-5" />
               </button>
             )}
-            {favorites.map(card)}
+            {favorites.length > 0 && (
+              <div role="group" aria-label="보기 방식" className="flex justify-end gap-2 px-5 pb-3">
+                {(["목록", "갤러리"] as const).map((view) => (
+                  <button
+                    key={view}
+                    aria-pressed={gallery === (view === "갤러리")}
+                    onClick={() => {
+                      setGallery(view === "갤러리");
+                      localStorage.setItem(FAVORITE_VIEW, view === "갤러리" ? "gallery" : "list");
+                    }}
+                    className={pill(gallery === (view === "갤러리"))}
+                  >
+                    {view}
+                  </button>
+                ))}
+              </div>
+            )}
+            {gallery ? favorites.map(card) : (
+              <ul className="space-y-2 px-5 pb-5">
+                {favorites.map((p) => (
+                  <li key={p.id}>
+                    <button onClick={() => open({ kind: "post", id: p.id })} className="flex min-h-[84px] w-full items-center gap-3 rounded-[22px] bg-sand p-2.5 pr-4 text-left">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={p.thumb} alt="" className="size-16 shrink-0 rounded-[14px] bg-line object-cover" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate font-bold">{p.catName || `${buildingById.get(p.buildingId)?.name ?? ""} 고양이`}</span>
+                        <span className="block truncate text-sm text-sub">{buildingById.get(p.buildingId)?.name} · {p.coat}</span>
+                        <span className="block text-sm text-sub">마지막으로 본 때 {timeAgo(p.lastSeen)}</span>
+                      </span>
+                      <Icon name="right" className="size-5 shrink-0" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
             {loaded && favorites.length === 0 && (
               <div className="flex flex-col items-center px-7 pb-8 text-center">
                 <div className="-mb-4 w-[240px] max-w-[65%]" dangerouslySetInnerHTML={{ __html: sleepingCat }} />
