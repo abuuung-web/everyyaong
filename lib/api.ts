@@ -2,11 +2,52 @@ import { buildingById, sortHealth, type ChatMessage, type Coat, type Comment, ty
 import { resize } from "./resize";
 import { supabase } from "./supabase";
 
-const photos = supabase.storage.from("photos");
-const photoUrls = (paths: string[]) => paths.map((path) => photos.getPublicUrl(path).data.publicUrl);
+// 사진을 두는 곳. 배포에서는 Cloudflare R2의 공개 주소(NEXT_PUBLIC_PHOTO_URL)를 쓰고, 없으면 Supabase 저장소를 쓴다.
+const R2 = process.env.NEXT_PUBLIC_PHOTO_URL?.replace(/\/$/, "");
+const bucket = supabase.storage.from("photos");
+const photoUrls = (paths: string[]) => paths.map((path) => (R2 ? `${R2}/${path}` : bucket.getPublicUrl(path).data.publicUrl));
 const thumbPath = (path: string) => path.replace(".jpg", "_s.jpg");
 // 파일 이름이 겹치지 않으므로 한 번 받은 사진은 1년 동안 다시 받지 않는다.
 const UPLOAD = { contentType: "image/jpeg", cacheControl: "31536000" };
+
+/** R2의 올릴 주소 발급과 삭제를 서버(app/api/photos)에 부탁한다. */
+async function photoApi(action: "upload" | "remove", paths: string[]) {
+  const { data } = await supabase.auth.getSession();
+  const res = await fetch("/api/photos", {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: `Bearer ${data.session?.access_token}` },
+    body: JSON.stringify({ action, paths }),
+  });
+  if (!res.ok) throw new Error(`사진 저장소 요청 실패 (${res.status})`);
+  return (await res.json()) as { urls?: string[] };
+}
+
+/** 사진 여러 장을 한 번에 올린다. 결과는 Supabase와 같은 { error } 모양이다. */
+async function uploadPhotos(files: { path: string; photo: Blob }[]): Promise<{ error: unknown }[]> {
+  if (!R2) return Promise.all(files.map((f) => bucket.upload(f.path, f.photo, UPLOAD)));
+  try {
+    // 내 파일로 적어 둔 뒤에야 올릴 주소를 받을 수 있다.
+    const { error } = await supabase.from("photo_files").insert(files.map((f) => ({ path: f.path })));
+    if (error) throw error;
+    const { urls } = await photoApi("upload", files.map((f) => f.path));
+    const sent = await Promise.all(
+      files.map((f, i) => fetch(urls![i], { method: "PUT", body: f.photo, headers: { "content-type": UPLOAD.contentType, "cache-control": `max-age=${UPLOAD.cacheControl}` } })),
+    );
+    const failed = sent.find((r) => !r.ok);
+    if (failed) throw new Error(`사진 올리기 실패 (${failed.status})`);
+    return files.map(() => ({ error: null }));
+  } catch (error) {
+    return files.map(() => ({ error }));
+  }
+}
+
+const photos = {
+  upload: async (path: string, photo: Blob) => (await uploadPhotos([{ path, photo }]))[0],
+  remove: async (paths: string[]): Promise<{ error: unknown }> => {
+    if (!R2) return bucket.remove(paths);
+    return photoApi("remove", paths).then(() => ({ error: null }), (error) => ({ error }));
+  },
+};
 
 async function removePhotos(paths: string[]) {
   const files = paths.flatMap((path) => [path, thumbPath(path)]);
@@ -90,7 +131,7 @@ export async function saveMyAvatar(photo: Blob | null) {
   if (mine.error) throw mine.error;
   const path = photo && `${crypto.randomUUID()}.jpg`;
   if (path) {
-    const { error } = await photos.upload(path, await resize(photo, 240), UPLOAD);
+    const { error } = await photos.upload(path, await resize(photo, 240));
     if (error) throw error;
   }
   const { error } = await supabase.from("profiles").update({ avatar_path: path }).eq("user_id", mine.data.user_id);
@@ -110,9 +151,9 @@ export async function saveMyName(name: string) {
 export async function createPost(draft: NewPost) {
   await saveMyName(draft.author);
   const paths = draft.photos.map(() => `${crypto.randomUUID()}.jpg`);
-  const uploads = await Promise.all([
-    ...draft.photos.map((photo, i) => photos.upload(paths[i], photo, UPLOAD)),
-    photos.upload(thumbPath(paths[0]), await resize(draft.photos[0], 240), UPLOAD),
+  const uploads = await uploadPhotos([
+    ...draft.photos.map((photo, i) => ({ path: paths[i], photo })),
+    { path: thumbPath(paths[0]), photo: await resize(draft.photos[0], 240) },
   ]);
   const failed = uploads.find((u) => u.error);
   if (failed) {
@@ -312,9 +353,9 @@ export async function fetchChatMessage(id: string) {
 export async function sendChat(body: string, photo?: Blob) {
   const path = photo && `${crypto.randomUUID()}.jpg`;
   if (photo && path) {
-    const uploads = await Promise.all([
-      photos.upload(path, photo, UPLOAD),
-      photos.upload(thumbPath(path), await resize(photo, 480), UPLOAD),
+    const uploads = await uploadPhotos([
+      { path, photo },
+      { path: thumbPath(path), photo: await resize(photo, 480) },
     ]);
     const failed = uploads.find((u) => u.error);
     if (failed) {

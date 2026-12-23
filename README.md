@@ -23,6 +23,12 @@ https://github.com/abuuung-web/everyyaong 저장소를 받고(이미 있으면 �
 - 막히면 화면에 나온 글이나 스크린샷을 Claude에게 그대로 보여주세요.
 - 올린 글과 사진은 이 컴퓨터에만 저장되니 마음껏 눌러봐도 됩니다.
 
+## 배포
+
+Vercel(웹) + Supabase(로그인·DB) + Cloudflare R2(사진)에 올립니다. 기획자가 할 일은 [docs/deploy.md](docs/deploy.md)에 차례대로 적어 두었습니다.
+
+`NEXT_PUBLIC_PHOTO_URL`이 없으면(내 컴퓨터) 사진은 Supabase 저장소에 두고, 있으면 R2에 둡니다. R2에 올릴 주소 발급과 삭제는 `app/api/photos`가 맡습니다.
+
 ## 앱 화면
 
 | 첫 화면 | 지도 | 사진 |
@@ -102,6 +108,7 @@ docker exec supabase_db_everyyaong psql -U postgres -c "insert into public.admin
 - [x] 프로필 사진 올리기(화면 위 내 프로필 그림을 누르면 열림, 로그아웃도 그 안에), 내 프로필에서 이름 바꾸기, 올리지 않으면 이름으로 정한 대칭 무늬, 관리자가 프로필 사진 지우기
 - [x] 관심 사진: 사진 위 별로 한 장씩 담아 관심 탭에서 모아 보기(관심 고양이는 책갈피로 담아 내 프로필에서 보기)
 - [x] 내 프로필에서 관심 고양이 함께 보기
+- [x] 배포 준비: 사진을 Cloudflare R2에 올리고 지우기, 한 사람이 하루에 올리는 파일 수 제한(100개)
 - [x] 지도 구석의 범례 버튼으로 표시의 뜻 보기(색 동그라미, 이름표, 숫자, 발바닥)
 - [x] 4단계 준비: 사진 전송량 줄이기, 공유 미리보기, 개인정보 처리방침 초안, 회원 탈퇴
 - [ ] 4단계: Vercel과 운영 Supabase 배포([순서](DEPLOY.md)), 소수 시범 운영
