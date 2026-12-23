@@ -384,6 +384,8 @@ export default function App() {
   async function rename() {
     const name = nameDraft?.trim();
     if (!name) return;
+    // 고치지 않고 저장하면 그대로 닫는다.
+    if (named && name === author) return setNameDraft(undefined);
     setSavingName(true);
     try {
       await saveMyName(name);
@@ -765,7 +767,7 @@ export default function App() {
                   <p className="mt-2 text-[13px]">12자까지. 전에 쓴 글과 댓글의 이름도 함께 바뀌어요.</p>
                   <div className="mt-2 flex justify-center gap-2">
                     <button type="button" onClick={() => setNameDraft(undefined)} className={`${pill()} bg-paper`}>취소</button>
-                    <button disabled={savingName || !nameDraft.trim() || (named && nameDraft.trim() === author)} className={`${pill(true)} disabled:opacity-40`}>{savingName ? "저장 중…" : "저장"}</button>
+                    <button disabled={savingName || !nameDraft.trim()} className={`${pill(true)} disabled:opacity-40`}>{savingName ? "저장 중…" : "저장"}</button>
                   </div>
                 </form>
               )}
