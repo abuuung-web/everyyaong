@@ -211,18 +211,6 @@ export default function UploadForm({ coats, cats, popularTags, draft, onDraft, o
         <p role="status" className="mt-2 text-sm text-sub">{placeNote}</p>
       </fieldset>
 
-      <fieldset>
-        <legend className="mb-2.5 font-bold">어떻게 생겼나요?</legend>
-        <div className="grid grid-cols-4 gap-[7px]">
-          {coats.map((c) => (
-            <button key={c} type="button" aria-pressed={coat === c} onClick={() => onDraft({ coat: c })} className={`flex min-h-20 flex-col items-center justify-center gap-0.5 rounded-[20px] border-2 py-1.5 text-[13px] leading-tight tracking-[-0.06em] ${coat === c ? "border-ink bg-lav font-medium" : "border-transparent bg-sand"}`}>
-              <CatFace coat={c} className="size-[46px]" />
-              {c}
-            </button>
-          ))}
-        </div>
-      </fieldset>
-
       {cats.length > 0 && (
         <fieldset>
           <legend className="font-bold">전에 올라온 고양이인가요? <span className="font-normal text-sub">(선택)</span></legend>
@@ -234,6 +222,18 @@ export default function UploadForm({ coats, cats, popularTags, draft, onDraft, o
           )}
         </fieldset>
       )}
+
+      <fieldset>
+        <legend className="mb-2.5 font-bold">어떻게 생겼나요?</legend>
+        <div className="grid grid-cols-4 gap-[7px]">
+          {coats.map((c) => (
+            <button key={c} type="button" aria-pressed={coat === c} onClick={() => onDraft({ coat: c })} className={`flex min-h-20 flex-col items-center justify-center gap-0.5 rounded-[20px] border-2 py-1.5 text-[13px] leading-tight tracking-[-0.06em] ${coat === c ? "border-ink bg-lav font-medium" : "border-transparent bg-sand"}`}>
+              <CatFace coat={c} className="size-[46px]" />
+              {c}
+            </button>
+          ))}
+        </div>
+      </fieldset>
 
       <fieldset>
         <legend className="mb-2.5 font-bold">외모 특징은 어떤가요? <span className="font-normal text-sub">(선택, 여러 개)</span></legend>
