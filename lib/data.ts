@@ -31,6 +31,11 @@ export type ReportedPost = {
 
 export const HEALTH = ["건강해 보여요", "조금 걱정돼요", "다친 것 같아요", "임신한 것 같아요", "감기 걸린 것 같아요", "눈곱이 끼었어요", "잘 모르겠어요"] as const;
 export type Health = (typeof HEALTH)[number];
+/** 여러 상태를 골랐을 때 앞에 오는 것이 대표 상태가 된다. 지도와 목록의 색에 쓴다. */
+const WORST_FIRST: Health[] = ["다친 것 같아요", "조금 걱정돼요", "감기 걸린 것 같아요", "눈곱이 끼었어요", "임신한 것 같아요", "건강해 보여요", "잘 모르겠어요"];
+export const sortHealth = (list: Health[]) => WORST_FIRST.filter((h) => list.includes(h));
+/** 이 둘은 다른 상태와 함께 고를 수 없다. */
+export const ALONE: Health[] = ["건강해 보여요", "잘 모르겠어요"];
 
 /** 글에 고를 수 있는 외모 특징. */
 export const TRAITS = ["중성화(귀 잘림)", "꼬리 잘림", "장화 야옹이"] as const;
@@ -48,7 +53,10 @@ export type Post = {
   buildingId: string;
   coat: string;
   catName: string;
+  /** 대표 상태. */
   health: Health;
+  /** 고른 상태 모두. 대표 상태가 맨 앞이다. */
+  healths: Health[];
   fed: boolean;
   caption: string;
   tags: string[];

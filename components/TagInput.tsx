@@ -43,7 +43,7 @@ export default function TagInput({ tags, text, popular, onChange }: Props) {
 
   return (
     <div>
-      <div className="flex flex-wrap items-center gap-2 rounded-[26px] border-[1.2px] border-ink p-[5px]">
+      <div className="flex flex-wrap items-center gap-2 rounded-[26px] border-[1.2px] border-ink p-[5px] has-[input:focus-visible]:outline-[2.5px] has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-ink">
         {tags.map((t) => (
           <button key={t} type="button" aria-label={`${t} 태그 빼기`} onClick={() => onChange({ tags: tags.filter((x) => x !== t) })} className="min-h-10 rounded-full bg-ink pl-4 pr-3 font-medium text-paper">
             #{t} <span aria-hidden className="pl-1 font-normal">×</span>
@@ -59,7 +59,7 @@ export default function TagInput({ tags, text, popular, onChange }: Props) {
             autoCapitalize="none"
             placeholder={tags.length ? "더 넣기" : "예: 낮잠 식빵"}
             aria-label="태그"
-            className="h-10 min-w-24 flex-1 bg-transparent px-3.5 text-base placeholder:text-sub"
+            className="h-10 min-w-24 flex-1 bg-transparent px-3.5 text-base outline-none! placeholder:text-sub"
           />
         )}
         {typed && <button type="button" onClick={() => add(parseTags(text))} className="min-h-10 px-3 font-bold">추가</button>}

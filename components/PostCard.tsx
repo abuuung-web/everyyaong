@@ -61,7 +61,7 @@ export default function PostCard({ post, isAdmin, actions }: { post: Post; isAdm
         </p>
       )}
       <div className="mt-3 flex flex-wrap gap-2">
-        <span className={`${chip} ${healthColor(post.health) || "border-[1.2px] border-line"}`}>{post.health}</span>
+        {post.healths.map((h) => <span key={h} className={`${chip} ${healthColor(h) || "border-[1.2px] border-line"}`}>{h}</span>)}
         {post.fed && <span className={`${chip} border-[1.2px] border-line`}>먹이 줬어요</span>}
         {post.traits.map((t) => <span key={t} className={`${chip} border-[1.2px] border-line`}>{t}</span>)}
         {[post.coat, ...post.tags.filter((t) => t !== post.coat && !inCaption.includes(t))].map((t) => (

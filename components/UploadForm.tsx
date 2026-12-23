@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element */
 import { useState, type ChangeEvent, type FormEvent } from "react";
 import type { NewPost } from "@/lib/api";
-import { buildingById, BUILDINGS, distance, HEALTH, TRAITS, type Health } from "@/lib/data";
+import { ALONE, buildingById, BUILDINGS, distance, HEALTH, TRAITS, type Health } from "@/lib/data";
 import { resize } from "@/lib/resize";
 import { searchBuildings } from "@/lib/searchBuildings";
 import { captionTags, mergeTags, parseTags } from "@/lib/tags";
@@ -15,7 +15,7 @@ export type UploadDraft = {
   photos: { blob: Blob; url: string }[];
   buildingId?: string;
   coat?: string;
-  health?: Health;
+  healths: Health[];
   fed: boolean;
   catName: string;
   caption: string;
@@ -23,7 +23,7 @@ export type UploadDraft = {
   traits: string[];
   tagText: string;
 };
-export const EMPTY_DRAFT: UploadDraft = { photos: [], fed: false, catName: "", caption: "", tags: [], traits: [], tagText: "" };
+export const EMPTY_DRAFT: UploadDraft = { photos: [], healths: [], fed: false, catName: "", caption: "", tags: [], traits: [], tagText: "" };
 
 type Props = {
   coats: string[];
@@ -39,14 +39,14 @@ type Props = {
 };
 
 export default function UploadForm({ coats, popularTags, draft, onDraft, onReset, author, onAuthor, onSubmit, editing }: Props) {
-  const { photos, buildingId, coat, health, fed, catName, caption, tags, traits, tagText } = draft;
+  const { photos, buildingId, coat, healths, fed, catName, caption, tags, traits, tagText } = draft;
   const building = buildingId ? buildingById.get(buildingId) : undefined;
   const [query, setQuery] = useState("");
   const [photoError, setPhotoError] = useState("");
   const [placeNote, setPlaceNote] = useState("");
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState("");
-  const [restored, setRestored] = useState(!editing && !!(photos.length || coat || health || catName || caption || tags.length || traits.length));
+  const [restored, setRestored] = useState(!editing && !!(photos.length || coat || healths.length || catName || caption || tags.length || traits.length));
 
   async function pickPhotos(e: ChangeEvent<HTMLInputElement>) {
     const files = [...(e.target.files ?? [])];
@@ -82,20 +82,26 @@ export default function UploadForm({ coats, popularTags, draft, onDraft, onReset
     (!editing && !photos.length && "사진을 골라 주세요") ||
     (!building && "위치를 입력해 주세요") ||
     (!coat && "생김새를 골라 주세요") ||
-    (!health && "상태를 골라 주세요") ||
+    (!healths.length && "상태를 골라 주세요") ||
     (!author.trim() && "내 이름을 입력해 주세요");
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (todo || !building || !coat || !health || sending) return;
+    if (todo || !building || !coat || sending) return;
     setSending(true);
     setSendError("");
     try {
-      await onSubmit({ photos: photos.map((p) => p.blob), buildingId: building.id, coat, catName: catName.trim(), health, fed, caption: caption.trim(), tags: mergeTags(tags, parseTags(tagText), captionTags(caption)), traits, author: author.trim() });
+      await onSubmit({ photos: photos.map((p) => p.blob), buildingId: building.id, coat, catName: catName.trim(), healths, fed, caption: caption.trim(), tags: mergeTags(tags, parseTags(tagText), captionTags(caption)), traits, author: author.trim() });
     } catch {
       setSendError(`${editing ? "고치지" : "올리지"} 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.`);
       setSending(false);
     }
+  }
+
+  // "건강해 보여요"와 "잘 모르겠어요"는 혼자만 고를 수 있고, 나머지는 여러 개를 함께 고를 수 있다.
+  function toggleHealth(h: Health) {
+    if (healths.includes(h)) onDraft({ healths: healths.filter((x) => x !== h) });
+    else onDraft({ healths: ALONE.includes(h) ? [h] : [...healths.filter((x) => !ALONE.includes(x)), h] });
   }
 
   const found = query.trim() ? searchBuildings(query) : [];
@@ -191,10 +197,10 @@ export default function UploadForm({ coats, popularTags, draft, onDraft, onReset
       </fieldset>
 
       <fieldset>
-        <legend className="mb-2.5 font-bold">오늘 상태는 어때 보였나요?</legend>
+        <legend className="mb-2.5 font-bold">오늘 상태는 어때 보였나요? <span className="font-normal text-sub">(여러 개)</span></legend>
         <div className="flex flex-wrap gap-2">
           {HEALTH.map((h) => (
-            <button key={h} type="button" aria-pressed={health === h} onClick={() => onDraft({ health: h })} className={pill(health === h)}>{h}</button>
+            <button key={h} type="button" aria-pressed={healths.includes(h)} onClick={() => toggleHealth(h)} className={pill(healths.includes(h))}>{h}</button>
           ))}
         </div>
         <label className="mt-3 flex min-h-11 items-center gap-3">

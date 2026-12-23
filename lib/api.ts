@@ -1,4 +1,4 @@
-import { buildingById, type ChatMessage, type Coat, type Comment, type Health, type Notice, type Post, type ReportedChat, type ReportedComment, type ReportedPost } from "./data";
+import { buildingById, sortHealth, type ChatMessage, type Coat, type Comment, type Health, type Notice, type Post, type ReportedChat, type ReportedComment, type ReportedPost } from "./data";
 import { resize } from "./resize";
 import { supabase } from "./supabase";
 
@@ -22,13 +22,19 @@ export type NewPost = {
   buildingId: string;
   coat: string;
   catName: string;
-  health: Health;
+  healths: Health[];
   fed: boolean;
   caption: string;
   tags: string[];
   traits: string[];
   author: string;
 };
+
+/** 고른 상태를 대표 상태(health)와 나머지(more_health)로 나눈다. */
+function healthColumns(healths: Health[]) {
+  const [health, ...more_health] = sortHealth(healths);
+  return { health, more_health };
+}
 
 export async function fetchPosts(): Promise<Post[]> {
   const { data, error } = await supabase.from("feed").select("*").order("created_at", { ascending: false }).limit(500);
@@ -44,6 +50,7 @@ export async function fetchPosts(): Promise<Post[]> {
       coat: row.coat,
       catName: row.cat_name,
       health: row.health,
+      healths: [row.health, ...row.more_health],
       fed: row.fed,
       caption: row.caption,
       tags: row.tags,
@@ -100,7 +107,7 @@ export async function createPost(draft: NewPost) {
     building_id: draft.buildingId,
     coat: draft.coat,
     cat_name: draft.catName,
-    health: draft.health,
+    ...healthColumns(draft.healths),
     fed: draft.fed,
     caption: draft.caption,
     tags: draft.tags,
@@ -116,7 +123,7 @@ export async function createPost(draft: NewPost) {
 export async function updatePost(id: string, post: Omit<NewPost, "photos" | "author">) {
   const { error } = await supabase
     .from("posts")
-    .update({ building_id: post.buildingId, coat: post.coat, cat_name: post.catName, health: post.health, fed: post.fed, caption: post.caption, tags: post.tags, traits: post.traits })
+    .update({ building_id: post.buildingId, coat: post.coat, cat_name: post.catName, ...healthColumns(post.healths), fed: post.fed, caption: post.caption, tags: post.tags, traits: post.traits })
     .eq("id", id);
   if (error) throw error;
 }

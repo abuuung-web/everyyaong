@@ -277,7 +277,7 @@ export default function App() {
       photos: [],
       buildingId: post.buildingId,
       coat: post.coat,
-      health: post.health,
+      healths: post.healths,
       fed: post.fed,
       catName: post.catName,
       caption: post.caption,
@@ -350,6 +350,7 @@ export default function App() {
 
   function logout() {
     setDraft(EMPTY_DRAFT);
+    setNotice("");
     supabase.auth.signOut({ scope: "local" });
   }
 
