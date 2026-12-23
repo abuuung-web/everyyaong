@@ -749,9 +749,15 @@ export default function App() {
                 <p className="mt-3 text-sm">이름을 정하면 프로필 사진을 올릴 수 있어요.</p>
               )}
               {nameDraft === undefined ? (
-                <p className="mt-3 flex flex-wrap items-center justify-center gap-2 text-sm font-medium">
-                  {named && author && <span>{author} 님</span>}
-                  <button onClick={() => setNameDraft(author)} className="min-h-11 underline">{named ? "이름 바꾸기" : "이름 정하기"}</button>
+                <p className="mt-1 flex min-h-11 items-center justify-center text-sm font-medium">
+                  {named && author ? (
+                    <>
+                      <span className="pl-11">{author} 님</span>
+                      <button onClick={() => setNameDraft(author)} aria-label="이름 바꾸기" className="flex size-11 items-center justify-center rounded-full"><Icon name="pencil" className="size-[18px]" /></button>
+                    </>
+                  ) : (
+                    <button onClick={() => setNameDraft(author)} className="min-h-11 underline">이름 정하기</button>
+                  )}
                 </p>
               ) : (
                 <form onSubmit={(e) => { e.preventDefault(); rename(); }} className="mb-4 mt-3 w-full">
