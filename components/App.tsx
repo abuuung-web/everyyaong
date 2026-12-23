@@ -749,9 +749,12 @@ export default function App() {
                 </li>
               ))}
             </ul>
-            <p className="px-5 pb-8 pt-4 text-sm leading-relaxed text-sub">
+            <p className="px-5 pb-4 pt-4 text-sm leading-relaxed text-sub">
               고양이가 있는 건물 가까이에서 &ldquo;오늘 봤어요&rdquo;를 누른 날을 세요. 하루에 여러 마리를 봐도 하루로 세요. 지도의 내 위치 버튼을 눌러 위치를 허락해야 현장에서 본 것으로 남아요.
             </p>
+            <div className="px-5 pb-8">
+              <button onClick={() => { close(); logout(); }} className={`${pill()} w-full justify-center`}>로그아웃</button>
+            </div>
           </Sheet>
         );
       }
@@ -786,9 +789,14 @@ export default function App() {
               </button>
             )}
             {isAdmin && userId && <button onClick={() => open({ kind: "admin" })} className={pill()}>관리</button>}
-            <button onClick={() => (userId ? logout() : open({ kind: "login" }))} className={quiet}>
-              {userId ? "로그아웃" : "로그인"}
-            </button>
+            {/* 로그인하면 내 프로필 그림이 버튼이 된다. 로그아웃은 내 프로필 안에 있다. */}
+            {userId ? (
+              <button onClick={() => open({ kind: "badges" })} aria-label="내 프로필" className="flex size-11 items-center justify-center rounded-full">
+                <Avatar name={author} src={myAvatar} className="size-10 border-[1.2px] border-ink" />
+              </button>
+            ) : (
+              <button onClick={() => open({ kind: "login" })} className={quiet}>로그인</button>
+            )}
             </div>
           )}
         </div>
