@@ -13,6 +13,7 @@ import CommentPanel from "./CommentPanel";
 import Confirm, { ask } from "./Confirm";
 import Intro from "./Intro";
 import ListView from "./ListView";
+import MapLegend from "./MapLegend";
 import MapSearch from "./MapSearch";
 import MapView from "./MapView";
 import NoticeBoard from "./NoticeBoard";
@@ -866,6 +867,7 @@ export default function App() {
               <button onClick={() => (locating ? stopLocating() : locate())} aria-pressed={locating} aria-label="내 위치 보기" className={`absolute right-3 top-[68px] z-[1001] flex size-11 items-center justify-center rounded-full border-[1.2px] border-ink ${locating ? "bg-ink text-paper" : "bg-paper"}`}>
                 <Icon name="locate" />
               </button>
+              <MapLegend />
             </div>
           </div>
         )}
