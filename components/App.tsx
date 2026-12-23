@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, Fragment } from "react";
 import { BADGES, buildingById, BUILDINGS, COMMENT_REPORT_REASONS, distance, REPORT_REASONS, timeAgo, type Cat, type Coat, type Notice, type Post } from "@/lib/data";
-import { createPost, deletePost, fetchReported, fetchReportedComments, linkPost, unlinkPost, setSeenToday, fetchMyOnSite, saveMyAvatar, updatePost, fetchCoats, fetchIsAdmin, fetchMyName, fetchNotices, fetchPosts, reportComment, reportPost, setFavorite, setLike, signInWithKakao, type NewPost } from "@/lib/api";
+import { createPost, deletePost, fetchReported, fetchReportedComments, linkPost, unlinkPost, setSeenToday, fetchMyOnSite, saveMyAvatar, saveMyName, updatePost, fetchCoats, fetchIsAdmin, fetchMyName, fetchNotices, fetchPosts, reportComment, reportPost, setFavorite, setLike, signInWithKakao, type NewPost } from "@/lib/api";
 import { loafCat, sleepingCat } from "@/lib/catArt";
 import { supabase } from "@/lib/supabase";
 import { captionTags, popularTags, searchPosts } from "@/lib/tags";
@@ -142,6 +142,9 @@ export default function App() {
   // 내가 현장에서 본 날 수. "오늘 봤어요"를 남기면 글을 다시 불러오므로 그때 함께 센다.
   const [myAvatar, setMyAvatar] = useState<string | null>(null);
   const [savingAvatar, setSavingAvatar] = useState(false);
+  // 내 프로필에서 이름을 고치는 동안에만 값이 있다.
+  const [nameDraft, setNameDraft] = useState<string>();
+  const [savingName, setSavingName] = useState(false);
   const [myDays, setMyDays] = useState<number>();
   useEffect(() => {
     if (!userId) return;
@@ -375,6 +378,23 @@ export default function App() {
       setNotice("프로필 사진을 바꾸지 못했어요. JPG나 PNG 사진으로 다시 시도해 주세요.");
     } finally {
       setSavingAvatar(false);
+    }
+  }
+
+  async function rename() {
+    const name = nameDraft?.trim();
+    if (!name) return;
+    setSavingName(true);
+    try {
+      await saveMyName(name);
+      setAuthor(name);
+      setNamed(true);
+      setNameDraft(undefined);
+      refresh();
+    } catch {
+      setNotice("이름을 바꾸지 못했어요. 다시 시도해 주세요.");
+    } finally {
+      setSavingName(false);
     }
   }
 
@@ -714,7 +734,7 @@ export default function App() {
             {/* 고양이 글과 헷갈리지 않게, 내 기록은 보랏빛 판에 메달로 보여 준다. */}
             <div className="mx-5 flex flex-col items-center rounded-[28px] bg-lav px-5 pb-5 pt-6 text-center">
               <span className="relative">
-                <Avatar name={author} src={myAvatar} className="size-24 border-[1.2px] border-ink" />
+                <Avatar name={author} src={myAvatar} className="size-24" />
                 {myLevel > 0 && <Medal level={myLevel} className="absolute -bottom-1 -right-2 size-9" />}
               </span>
               {named ? (
@@ -726,9 +746,23 @@ export default function App() {
                   {myAvatar && <button disabled={savingAvatar} onClick={() => changeAvatar(null)} className={`${pill()} bg-paper`}>기본 그림으로</button>}
                 </div>
               ) : (
-                <p className="mt-3 text-sm">글이나 댓글을 쓰면서 이름을 정하면 프로필 사진을 올릴 수 있어요.</p>
+                <p className="mt-3 text-sm">이름을 정하면 프로필 사진을 올릴 수 있어요.</p>
               )}
-              {named && author && <p className="mt-3 text-sm font-medium">{author} 님</p>}
+              {nameDraft === undefined ? (
+                <p className="mt-3 flex flex-wrap items-center justify-center gap-2 text-sm font-medium">
+                  {named && author && <span>{author} 님</span>}
+                  <button onClick={() => setNameDraft(author)} className="min-h-11 underline">{named ? "이름 바꾸기" : "이름 정하기"}</button>
+                </p>
+              ) : (
+                <form onSubmit={(e) => { e.preventDefault(); rename(); }} className="mb-4 mt-3 w-full">
+                  <input autoFocus value={nameDraft} onChange={(e) => setNameDraft(e.target.value)} maxLength={12} placeholder="예: 공대집사" aria-label="내 이름" className="h-[52px] w-full min-w-0 rounded-full border-[1.2px] border-ink bg-paper px-5 text-center text-base placeholder:text-sub" />
+                  <p className="mt-2 text-[13px]">12자까지. 전에 쓴 글과 댓글의 이름도 함께 바뀌어요.</p>
+                  <div className="mt-2 flex justify-center gap-2">
+                    <button type="button" onClick={() => setNameDraft(undefined)} className={`${pill()} bg-paper`}>취소</button>
+                    <button disabled={savingName || !nameDraft.trim() || (named && nameDraft.trim() === author)} className={`${pill(true)} disabled:opacity-40`}>{savingName ? "저장 중…" : "저장"}</button>
+                  </div>
+                </form>
+              )}
               <p className="text-[22px] font-bold leading-[1.3]">{myLevel ? BADGES[myLevel - 1].name : "아직 배지가 없어요"}</p>
               <p className="mt-1 text-sm">현장에서 본 날 <b>{days}일</b></p>
               {nextBadge && (
@@ -795,7 +829,7 @@ export default function App() {
             {/* 로그인하면 내 프로필 그림이 버튼이 된다. 로그아웃은 내 프로필 안에 있다. */}
             {userId ? (
               <button onClick={() => open({ kind: "badges" })} aria-label="내 프로필" className="flex size-11 items-center justify-center rounded-full">
-                <Avatar name={author} src={myAvatar} className="size-10 border-[1.2px] border-ink" />
+                <Avatar name={author} src={myAvatar} className="size-10" />
               </button>
             ) : (
               <button onClick={() => open({ kind: "login" })} className={quiet}>로그인</button>
@@ -840,7 +874,7 @@ export default function App() {
           <div className="h-full overflow-y-auto">
             {userId && myDays !== undefined && (
               <button onClick={() => open({ kind: "badges" })} className="mx-5 mb-5 mt-1 flex w-[calc(100%-2.5rem)] items-center gap-3 rounded-[22px] bg-lav py-3 pl-3 pr-4 text-left">
-                <Avatar name={author} src={myAvatar} className="size-12 border-[1.2px] border-ink" />
+                <Avatar name={author} src={myAvatar} className="size-12" />
                 <span className="min-w-0 flex-1">
                   <span className="block text-[13px] font-medium">내 프로필</span>
                   <span className="block truncate font-bold">{named && author ? `${author} · ` : ""}{myLevel ? BADGES[myLevel - 1].name : "아직 배지가 없어요"}</span>
