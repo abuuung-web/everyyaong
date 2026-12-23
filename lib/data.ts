@@ -39,7 +39,7 @@ export const ALONE: Health[] = ["건강해 보여요", "잘 모르겠어요"];
 export const TRAITS = ["중성화(귀 잘림)", "꼬리 잘림", "장화 야옹이"] as const;
 
 /** 같은 고양이로 묶인 글들. 올릴 때 "전에 본 고양이"로 고른다. */
-export type Cat = { id: string; name: string; thumb: string; buildingId: string; coat: string; count: number };
+export type Cat = { id: string; name: string; thumb: string; buildingId: string; coat: string; traits: string[]; count: number };
 
 export type Post = {
   id: string;

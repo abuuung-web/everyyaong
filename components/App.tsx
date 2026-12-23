@@ -124,7 +124,7 @@ export default function App() {
     (except?: string): Cat[] =>
       [...byCat].flatMap(([id, all]) => {
         const list = all.filter((p) => p.id !== except);
-        return list.length ? [{ id, name: catName(id), thumb: list[0].thumb, buildingId: list[0].buildingId, coat: list[0].coat, count: list.length }] : [];
+        return list.length ? [{ id, name: catName(id), thumb: list[0].thumb, buildingId: list[0].buildingId, coat: list[0].coat, traits: [...new Set(list.flatMap((p) => p.traits))], count: list.length }] : [];
       }),
     [byCat, catName],
   );
@@ -511,14 +511,11 @@ export default function App() {
       }
       case "link": {
         const post = posts.find((p) => p.id === sheet.id);
-        // 같은 건물에서 만난 고양이를 먼저, 그다음 생김새가 같은 고양이를 보여 준다.
-        const rank = (c: Cat) => (c.buildingId === post?.buildingId ? 0 : c.coat === post?.coat ? 1 : 2);
-        const choices = post ? catList(post.id).filter((c) => c.id !== post.catId).sort((a, b) => rank(a) - rank(b)) : [];
+        const choices = post ? catList(post.id).filter((c) => c.id !== post.catId) : [];
         return (
           <Sheet key="link" title="어느 고양이와 같은가요?" note="고르면 이 글이 그 고양이로 묶여요" onClose={close}>
             <div className="px-5 pb-6 pt-1">
-              {post && <CatChoices cats={choices} wrap onPick={(c) => link(post, c)} />}
-              {choices.length === 0 && <p className="text-sub">묶을 수 있는 다른 고양이가 아직 없어요.</p>}
+              {post && <CatChoices cats={choices} buildingId={post.buildingId} coat={post.coat} first={12} onPick={(c) => link(post, c)} />}
             </div>
           </Sheet>
         );

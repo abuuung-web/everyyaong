@@ -109,13 +109,6 @@ export default function UploadForm({ coats, cats, popularTags, draft, onDraft, o
     else onDraft({ healths: ALONE.includes(h) ? [h] : [...healths.filter((x) => !ALONE.includes(x)), h] });
   }
 
-  // 고른 건물에서 만난 고양이를 먼저, 그다음 생김새가 같은 고양이를 보여 준다. 이미 고른 고양이는 맨 앞에 둔다.
-  const rank = (c: Cat) => (c.id === catId ? 0 : c.buildingId === buildingId ? 1 : 2);
-  const known = cats
-    .filter((c) => c.id === catId || c.buildingId === buildingId || c.coat === coat)
-    .sort((a, b) => rank(a) - rank(b))
-    .slice(0, 12);
-
   function pickCat(c: Cat) {
     if (c.id === catId) onDraft({ catId: undefined });
     else onDraft({ catId: c.id, coat: coat ?? c.coat, catName: catName || c.name });
@@ -213,11 +206,11 @@ export default function UploadForm({ coats, cats, popularTags, draft, onDraft, o
         </div>
       </fieldset>
 
-      {known.length > 0 && (
+      {cats.length > 0 && (
         <fieldset>
           <legend className="font-bold">전에 올라온 고양이인가요? <span className="font-normal text-sub">(선택)</span></legend>
           <p className="mb-2.5 mt-1 text-sm text-sub">같은 고양이를 고르면 글이 한 고양이로 묶여요.</p>
-          <CatChoices cats={known} selected={catId} onPick={pickCat} />
+          <CatChoices cats={cats} buildingId={buildingId} coat={coat} selected={catId} first={6} onPick={pickCat} />
         </fieldset>
       )}
 
