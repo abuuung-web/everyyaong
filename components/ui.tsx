@@ -36,14 +36,13 @@ export function Icon({ name, filled, className = "size-[22px]" }: { name: keyof 
   );
 }
 
-/** 고치기 연필. 지우개, 몸통, 심이 틈으로 나뉘어 작게 봐도 연필로 읽힌다. */
+/** 고치기 연필. 지우개만 틈으로 나뉘고, 몸통은 뾰족한 끝까지 한 덩어리다. */
 export function Pencil({ className = "size-5" }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 24" className={`shrink-0 ${className}`} fill="currentColor" aria-hidden>
       <g transform="rotate(45 12 12)">
-        <path d="M9 4.2a1.7 1.7 0 011.7-1.7h2.6A1.7 1.7 0 0115 4.2v1.6H9z" />
-        <path d="M9 7.3h6v9l-1.7 3.6h-2.6L9 16.3z" />
-        <path d="M11 21.2h2l-1 2.1z" />
+        <path d="M8.6 3.6a1.8 1.8 0 011.8-1.8h3.2a1.8 1.8 0 011.8 1.8v1.9H8.6z" />
+        <path d="M8.6 7.2h6.8v9.6L12 23.4l-3.4-6.6z" />
       </g>
     </svg>
   );
