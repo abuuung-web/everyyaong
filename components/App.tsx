@@ -910,7 +910,7 @@ export default function App() {
       <main className="relative min-h-0 flex-1">
         {tab === "지도" && (
           <div className="h-full px-2">
-            <div className="relative isolate h-full overflow-hidden rounded-[30px]">
+            <div className="relative isolate h-full overflow-hidden">
               <MapView posts={shown} onSelect={select} focus={mapFocus} me={me} />
               <MapSearch cats={catList()} onPick={(id) => setMapFocus((f) => ({ id, n: (f?.n ?? 0) + 1 }))} />
               <button onClick={() => (locating ? stopLocating() : locate())} aria-pressed={locating} aria-label="내 위치 보기" className={`absolute right-3 top-[68px] z-[1001] flex size-11 items-center justify-center rounded-full border-[1.2px] border-ink ${locating ? "bg-ink text-paper" : "bg-paper"}`}>
