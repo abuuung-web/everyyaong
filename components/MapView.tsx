@@ -200,15 +200,22 @@ export default function MapView({ posts, onSelect, focus, me }: Props) {
     };
   }, [focus]);
 
+  // 내 위치가 바뀌면 점만 옮긴다. 지도는 위치를 처음 찾았을 때(n이 오를 때)만 그곳으로 간다.
+  const dot = useRef<L.Marker>(undefined);
+  const flownTo = useRef(0);
   useEffect(() => {
-    if (!me) return;
+    if (!me) {
+      dot.current?.remove();
+      return;
+    }
     const map = mapRef.current!;
     const at: L.LatLngTuple = [me.lat, me.lng];
-    map.flyTo(at, Math.max(map.getZoom(), NAME_ZOOM), { duration: 0.8 });
-    const dot = L.marker(at, { icon: L.divIcon({ html: "<span></span>", className: "map-me", iconSize: [0, 0] }), interactive: false, keyboard: false, zIndexOffset: 500 }).addTo(map);
-    return () => {
-      dot.remove();
-    };
+    dot.current ??= L.marker(at, { icon: L.divIcon({ html: "<span></span>", className: "map-me", iconSize: [0, 0] }), interactive: false, keyboard: false, zIndexOffset: 500 });
+    dot.current.setLatLng(at).addTo(map);
+    if (me.n !== flownTo.current) {
+      flownTo.current = me.n;
+      map.flyTo(at, Math.max(map.getZoom(), NAME_ZOOM), { duration: 0.8 });
+    }
   }, [me]);
 
   return <div ref={box} className="isolate h-full w-full" />;

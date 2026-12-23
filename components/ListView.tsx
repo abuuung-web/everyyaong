@@ -26,8 +26,9 @@ export default function ListView({ posts, onSelect, me, onLocate }: Props) {
     .sort((a, b) => (byNear ? Number(!a.list.length) - Number(!b.list.length) || a.far - b.far : b.list.length - a.list.length));
 
   function toggleNear() {
-    if (!near && !me) onLocate();
-    setNear(!near);
+    // 지도에서 내 위치를 꺼서 순서가 풀려 있으면, 다시 켜는 것으로 친다.
+    if (!byNear && !me) onLocate();
+    setNear(!byNear);
   }
 
   return (

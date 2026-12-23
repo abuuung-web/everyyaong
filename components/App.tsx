@@ -126,6 +126,12 @@ export default function App() {
   const [mapFocus, setMapFocus] = useState<{ id: string; n: number }>();
   // 지도에 찍을 내 위치. 서버로 보내거나 저장하지 않는다.
   const [me, setMe] = useState<{ lat: number; lng: number; n: number }>();
+  const [locating, setLocating] = useState(false);
+  const watch = useRef<number>(undefined);
+  const locateCount = useRef(0);
+  useEffect(() => () => {
+    if (watch.current !== undefined) navigator.geolocation.clearWatch(watch.current);
+  }, []);
   const [draft, setDraft] = useState<UploadDraft>(EMPTY_DRAFT);
   // 고치는 글은 올리던 글과 따로 들고 있어, 고치다 닫아도 쓰던 새 글이 남는다.
   const [editDraft, setEditDraft] = useState<UploadDraft>(EMPTY_DRAFT);
@@ -331,16 +337,40 @@ export default function App() {
     }
   }
 
+  function stopLocating() {
+    if (watch.current !== undefined) navigator.geolocation.clearWatch(watch.current);
+    watch.current = undefined;
+    setMe(undefined);
+    setLocating(false);
+  }
+
+  /** 내 위치를 켠다. 끌 때까지 걸음을 따라 점을 옮긴다. */
   function locate() {
+    if (watch.current !== undefined) return;
     setNotice("위치를 찾고 있어요…");
-    navigator.geolocation.getCurrentPosition(
+    setLocating(true);
+    let found = false;
+    watch.current = navigator.geolocation.watchPosition(
       ({ coords }) => {
         const here = { lat: coords.latitude, lng: coords.longitude };
-        if (Math.min(...BUILDINGS.map((b) => distance(here, b))) > 300) return setNotice("지금은 캠퍼스 밖이에요.");
-        setNotice("");
-        setMe((old) => ({ ...here, n: (old?.n ?? 0) + 1 }));
+        if (!found) {
+          if (Math.min(...BUILDINGS.map((b) => distance(here, b))) > 300) {
+            stopLocating();
+            return setNotice("지금은 캠퍼스 밖이에요.");
+          }
+          found = true;
+          setNotice("");
+          // 처음 찾았을 때만 지도를 그곳으로 옮긴다.
+          locateCount.current += 1;
+        }
+        setMe({ ...here, n: locateCount.current });
       },
-      () => setNotice("위치를 알지 못했어요. 위치 권한을 확인해 주세요."),
+      () => {
+        // 찾은 뒤에 잠깐 놓치는 것은 넘어간다.
+        if (found) return;
+        stopLocating();
+        setNotice("위치를 알지 못했어요. 위치 권한을 확인해 주세요.");
+      },
       { enableHighAccuracy: true, timeout: 10_000 },
     );
   }
@@ -690,7 +720,7 @@ export default function App() {
             <div className="relative isolate h-full overflow-hidden rounded-[30px]">
               <MapView posts={shown} onSelect={select} focus={mapFocus} me={me} />
               <MapSearch cats={catList()} onPick={(id) => setMapFocus((f) => ({ id, n: (f?.n ?? 0) + 1 }))} />
-              <button onClick={locate} aria-label="내 위치 보기" className="absolute right-3 top-[68px] z-[1001] flex size-11 items-center justify-center rounded-full border-[1.2px] border-ink bg-paper">
+              <button onClick={() => (locating ? stopLocating() : locate())} aria-pressed={locating} aria-label="내 위치 보기" className={`absolute right-3 top-[68px] z-[1001] flex size-11 items-center justify-center rounded-full border-[1.2px] border-ink ${locating ? "bg-ink text-paper" : "bg-paper"}`}>
                 <Icon name="locate" />
               </button>
             </div>
