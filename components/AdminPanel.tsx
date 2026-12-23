@@ -1,6 +1,6 @@
 /* eslint-disable @next/next/no-img-element */
 import { useEffect, useState } from "react";
-import { clearChatReports, clearCommentReports, clearReports, deleteChat, deleteComment, deletePost, fetchReported, fetchReportedChats, fetchReportedComments } from "@/lib/api";
+import { clearChatReports, clearCommentReports, clearReports, deleteChat, deleteComment, deletePost, fetchProfilePhotos, fetchReported, fetchReportedChats, fetchReportedComments, removeAvatar } from "@/lib/api";
 import { buildingById, timeAgo, type ReportedChat, type ReportedComment, type ReportedPost } from "@/lib/data";
 import { ask } from "./Confirm";
 import { pill } from "./ui";
@@ -19,6 +19,7 @@ export default function AdminPanel({ onChange, onPost, onComments }: Props) {
   const [posts, setPosts] = useState<ReportedPost[]>();
   const [comments, setComments] = useState<ReportedComment[]>();
   const [chats, setChats] = useState<ReportedChat[]>();
+  const [avatars, setAvatars] = useState<{ key: string; name: string; photo: string }[]>([]);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -30,6 +31,7 @@ export default function AdminPanel({ onChange, onPost, onComments }: Props) {
       },
       () => setError("신고 목록을 불러오지 못했어요."),
     );
+    fetchProfilePhotos().then(setAvatars, () => setError("프로필 사진을 불러오지 못했어요."));
   }, []);
 
   async function resolve(id: string, action: () => Promise<void>) {
@@ -39,6 +41,18 @@ export default function AdminPanel({ onChange, onPost, onComments }: Props) {
       setPosts((all) => all?.filter((p) => p.id !== id));
       setComments((all) => all?.filter((c) => c.id !== id));
       setChats((all) => all?.filter((c) => c.id !== id));
+      await onChange();
+    } catch {
+      setError("처리하지 못했어요. 다시 시도해 주세요.");
+    }
+  }
+
+  async function dropAvatar(key: string, name: string) {
+    if (!(await ask(`${name} 님의 프로필 사진을 지울까요? 기본 그림으로 바뀌고 되돌릴 수 없어요.`, "지우기", true))) return;
+    setError("");
+    try {
+      await removeAvatar(key);
+      setAvatars((all) => all.filter((a) => a.key !== key));
       await onChange();
     } catch {
       setError("처리하지 못했어요. 다시 시도해 주세요.");
@@ -93,6 +107,21 @@ export default function AdminPanel({ onChange, onPost, onComments }: Props) {
           </div>
         </article>
       ))}
+      {avatars.length > 0 && (
+        <section className="pt-4">
+          <h3 className="font-bold">프로필 사진 {avatars.length}개</h3>
+          <p className="mb-2 text-sm text-sub">신고 없이도 볼 수 있어요. 사람 얼굴이나 부적절한 사진은 지워 주세요.</p>
+          <ul>
+            {avatars.map((a) => (
+              <li key={a.key} className="flex min-h-[72px] items-center gap-3 border-b border-line last:border-b-0">
+                <img src={a.photo} alt={`${a.name} 님의 프로필 사진`} className="size-14 shrink-0 rounded-full bg-line object-cover" />
+                <span className="min-w-0 flex-1 truncate font-medium">{a.name}</span>
+                <button onClick={() => dropAvatar(a.key, a.name)} className="min-h-11 rounded-full border-[1.2px] border-danger px-4 text-[15px] text-danger">지우기</button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }

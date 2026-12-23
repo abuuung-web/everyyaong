@@ -417,6 +417,20 @@ export async function clearCommentReports(commentId: string) {
   if (error) throw error;
 }
 
+/** 관리자용: 올라와 있는 프로필 사진 모두. */
+export async function fetchProfilePhotos() {
+  const { data, error } = await supabase.rpc("profile_photos");
+  if (error) throw error;
+  return (data as { key: string; name: string; avatar_path: string }[]).map((row) => ({ key: row.key, name: row.name, photo: photoUrls([row.avatar_path])[0] }));
+}
+
+/** 관리자용: 그 사람의 프로필 사진을 빼고 파일도 지운다. */
+export async function removeAvatar(key: string) {
+  const { data, error } = await supabase.rpc("remove_avatar", { target: key });
+  if (error) throw error;
+  if (data) await photos.remove([data as string]);
+}
+
 export async function fetchReportedChats(): Promise<ReportedChat[]> {
   const { data, error } = await supabase.rpc("reported_chats");
   if (error) throw error;
