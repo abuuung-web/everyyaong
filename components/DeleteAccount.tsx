@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Confirm, { ask } from "./Confirm";
 import { danger } from "./ui";
 
 export default function DeleteAccount() {
@@ -8,7 +9,7 @@ export default function DeleteAccount() {
   const [busy, setBusy] = useState(false);
 
   async function run() {
-    if (!window.confirm("탈퇴하면 내 사진, 글, 댓글이 모두 지워지고 되돌릴 수 없어요. 탈퇴할까요?")) return;
+    if (!(await ask("탈퇴할까요? 내 사진, 글, 댓글이 모두 지워지고 되돌릴 수 없어요.", "탈퇴하기", true))) return;
     setBusy(true);
     try {
       const { deleteAccount } = await import("@/lib/api");
@@ -25,6 +26,7 @@ export default function DeleteAccount() {
         {busy ? "지우는 중…" : "회원 탈퇴"}
       </button>
       <p role="status" className="mt-3">{message}</p>
+      <Confirm fixed />
     </div>
   );
 }

@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { clearChatReports, clearCommentReports, clearReports, deleteChat, deleteComment, deletePost, fetchReported, fetchReportedChats, fetchReportedComments } from "@/lib/api";
 import { buildingById, timeAgo, type ReportedChat, type ReportedComment, type ReportedPost } from "@/lib/data";
+import { ask } from "./Confirm";
 import { pill } from "./ui";
 
 export default function AdminPanel({ onChange }: { onChange: () => Promise<void> }) {
@@ -53,7 +54,7 @@ export default function AdminPanel({ onChange }: { onChange: () => Promise<void>
           </div>
           <div className="mt-3 flex gap-2">
             <button onClick={() => resolve(p.id, () => clearReports(p.id))} className={`${pill()} flex-1`}>문제 없음</button>
-            <button onClick={() => window.confirm("이 글과 사진을 지울까요? 되돌릴 수 없어요.") && resolve(p.id, () => deletePost(p))} className="min-h-11 flex-1 rounded-full bg-danger text-[15px] font-medium text-paper">글 지우기</button>
+            <button onClick={async () => (await ask("이 글과 사진을 지울까요? 되돌릴 수 없어요.", "지우기", true)) && resolve(p.id, () => deletePost(p))} className="min-h-11 flex-1 rounded-full bg-danger text-[15px] font-medium text-paper">글 지우기</button>
           </div>
         </article>
       ))}
@@ -64,7 +65,7 @@ export default function AdminPanel({ onChange }: { onChange: () => Promise<void>
           <p className="mt-1 text-sm text-danger">{[...new Set(c.reasons)].join(", ")}</p>
           <div className="mt-3 flex gap-2">
             <button onClick={() => resolve(c.id, () => clearCommentReports(c.id))} className={`${pill()} flex-1`}>문제 없음</button>
-            <button onClick={() => window.confirm("이 댓글을 지울까요? 되돌릴 수 없어요.") && resolve(c.id, () => deleteComment(c.id))} className="min-h-11 flex-1 rounded-full bg-danger text-[15px] font-medium text-paper">댓글 지우기</button>
+            <button onClick={async () => (await ask("이 댓글을 지울까요? 되돌릴 수 없어요.", "지우기", true)) && resolve(c.id, () => deleteComment(c.id))} className="min-h-11 flex-1 rounded-full bg-danger text-[15px] font-medium text-paper">댓글 지우기</button>
           </div>
         </article>
       ))}
@@ -76,7 +77,7 @@ export default function AdminPanel({ onChange }: { onChange: () => Promise<void>
           <p className="mt-1 text-sm text-danger">{[...new Set(c.reasons)].join(", ")}</p>
           <div className="mt-3 flex gap-2">
             <button onClick={() => resolve(c.id, () => clearChatReports(c.id))} className={`${pill()} flex-1`}>문제 없음</button>
-            <button onClick={() => window.confirm("이 메시지를 지울까요? 되돌릴 수 없어요.") && resolve(c.id, () => deleteChat(c))} className="min-h-11 flex-1 rounded-full bg-danger text-[15px] font-medium text-paper">메시지 지우기</button>
+            <button onClick={async () => (await ask("이 메시지를 지울까요? 되돌릴 수 없어요.", "지우기", true)) && resolve(c.id, () => deleteChat(c))} className="min-h-11 flex-1 rounded-full bg-danger text-[15px] font-medium text-paper">메시지 지우기</button>
           </div>
         </article>
       ))}

@@ -9,6 +9,7 @@ import { useSheets, type SheetState } from "@/lib/useSheets";
 import AdminPanel from "./AdminPanel";
 import CoatPanel from "./CoatPanel";
 import CommentPanel from "./CommentPanel";
+import Confirm, { ask } from "./Confirm";
 import Intro from "./Intro";
 import ListView from "./ListView";
 import MapView from "./MapView";
@@ -145,6 +146,13 @@ export default function App() {
     fetchNotices().then(setNotices, () => {});
   }, []);
 
+  // 잘됐다는 알림은 몇 초 뒤 저절로 닫는다. 실패 알림은 놓치지 않게 눌러서 닫는다.
+  useEffect(() => {
+    if (!notice || notice.includes("못했어요")) return;
+    const timer = setTimeout(() => setNotice(""), 3500);
+    return () => clearTimeout(timer);
+  }, [notice]);
+
   function openNotices() {
     const id = notices?.[0]?.id;
     if (id) {
@@ -256,7 +264,7 @@ export default function App() {
   }
 
   async function unlink(post: Post) {
-    if (!window.confirm("이 글을 묶음에서 뺄까요? 다른 고양이의 글이 돼요.")) return;
+    if (!(await ask("이 글을 묶음에서 뺄까요? 다른 고양이의 글이 돼요.", "빼기"))) return;
     try {
       await unlinkPost(post.id);
       await refresh();
@@ -275,7 +283,7 @@ export default function App() {
   }
 
   async function remove(post: Post) {
-    if (!window.confirm("이 글과 사진을 지울까요? 되돌릴 수 없어요.")) return;
+    if (!(await ask("이 글과 사진을 지울까요? 되돌릴 수 없어요.", "지우기", true))) return;
     try {
       await deletePost(post);
       setPosts((all) => all.filter((p) => p.id !== post.id));
@@ -632,6 +640,7 @@ export default function App() {
 
       {intro && !userId && !sheets.some((s) => s.kind !== "login") && <Intro onStart={start} onLogin={() => open({ kind: "login" })} />}
       {sheets.map(renderSheet)}
+      <Confirm />
       {notice && (
         <div role="alert" className="absolute inset-x-4 bottom-24 z-20 flex items-center justify-between rounded-[28px] bg-ink pl-5 text-paper">
           <p className="py-3">{notice}</p>

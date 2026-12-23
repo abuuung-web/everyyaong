@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { addComment, deleteComment, fetchComments, saveMyName } from "@/lib/api";
 import { timeAgo, type Comment } from "@/lib/data";
+import { ask } from "./Confirm";
 import { field, Icon, pill } from "./ui";
 
 type Props = {
@@ -54,7 +55,7 @@ export default function CommentPanel({ postId, count, loggedIn, isAdmin, author,
   }
 
   async function remove(comment: Comment) {
-    if (!window.confirm("이 댓글을 지울까요?")) return;
+    if (!(await ask("이 댓글을 지울까요?", "지우기", true))) return;
     setError("");
     try {
       await deleteComment(comment.id);

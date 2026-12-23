@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { proposeCoat, reviewCoat, setCoatVote } from "@/lib/api";
 import type { Coat } from "@/lib/data";
+import { ask } from "./Confirm";
 import { CatFace, danger, field, Icon, pill, primary } from "./ui";
 
 type Props = { coats: Coat[]; isAdmin: boolean; loggedIn: boolean; onLogin: () => void; onChange: () => Promise<void> };
@@ -63,7 +64,7 @@ export default function CoatPanel({ coats, isAdmin, loggedIn, onLogin, onChange 
             {isAdmin && (
               <div className="mt-3 flex gap-2">
                 <button disabled={busy} onClick={() => run(() => reviewCoat(c.name, true))} className={`${pill(true)} flex-1`}>정식 분류로 넣기</button>
-                <button disabled={busy} onClick={() => window.confirm(`'${c.name}' 제안을 지울까요?`) && run(() => reviewCoat(c.name, false))} className={`${danger} flex-1`}>제안 지우기</button>
+                <button disabled={busy} onClick={async () => (await ask(`'${c.name}' 제안을 지울까요?`, "지우기", true)) && run(() => reviewCoat(c.name, false))} className={`${danger} flex-1`}>제안 지우기</button>
               </div>
             )}
           </li>

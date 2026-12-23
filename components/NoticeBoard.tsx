@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { deleteNotice, saveNotice } from "@/lib/api";
 import { timeAgo, type Notice } from "@/lib/data";
+import { ask } from "./Confirm";
 import { field, pill, primary, quiet } from "./ui";
 
 type Props = {
@@ -56,7 +57,7 @@ export default function NoticeBoard({ notices, isAdmin, onChange }: Props) {
   const [error, setError] = useState("");
 
   async function remove(notice: Notice) {
-    if (!window.confirm(`"${notice.title}" 공지를 지울까요? 되돌릴 수 없어요.`)) return;
+    if (!(await ask(`"${notice.title}" 공지를 지울까요? 되돌릴 수 없어요.`, "지우기", true))) return;
     setError("");
     try {
       await deleteNotice(notice.id);

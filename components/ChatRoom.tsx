@@ -3,6 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEve
 import { CHAT_PAGE, deleteChat, fetchChat, fetchChatMessage, saveMyName, sendChat, subscribeChat } from "@/lib/api";
 import { timeAgo, type ChatMessage } from "@/lib/data";
 import { resize } from "@/lib/resize";
+import { ask } from "./Confirm";
 import { field, Icon, pill, quiet } from "./ui";
 
 type Props = {
@@ -143,7 +144,7 @@ export default function ChatRoom({ loggedIn, isAdmin, author, named, onAuthor, o
   }
 
   async function remove(message: ChatMessage) {
-    if (!window.confirm("이 메시지를 지울까요?")) return;
+    if (!(await ask("이 메시지를 지울까요?", "지우기", true))) return;
     setError("");
     try {
       await deleteChat(message);
