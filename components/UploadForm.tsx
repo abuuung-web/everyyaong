@@ -211,17 +211,17 @@ export default function UploadForm({ coats, cats, popularTags, draft, onDraft, o
         <p role="status" className="mt-2 text-sm text-sub">{placeNote}</p>
       </fieldset>
 
-      {cats.length > 0 &&
-        (linking ? (
-          <fieldset>
-            <legend className="font-bold">전에 올라온 고양이인가요? <span className="font-normal text-sub">(선택)</span></legend>
-            <p className="mb-2.5 mt-1 text-sm text-sub">같은 고양이를 고르면 글이 한 고양이로 묶여요.</p>
+      {cats.length > 0 && (
+        <fieldset>
+          <legend className={linking ? "font-bold" : "mb-2.5 font-bold"}>전에 올라온 고양이인가요? <span className="font-normal text-sub">(선택)</span></legend>
+          {linking && <p className="mb-2.5 mt-1 text-sm text-sub">같은 고양이를 고르면 글이 한 고양이로 묶여요.</p>}
+          {linking ? (
             <CatChoices cats={cats} buildingId={buildingId} coat={coat} selected={catId} first={6} onPick={pickCat} />
-          </fieldset>
-        ) : (
-          // 처음 올리는 사람이 지나치기 쉽게, 펼치기 전에는 작은 글 한 줄로만 둔다.
-          <button type="button" onClick={() => setOpened(true)} className="-mt-5! mb-3! flex min-h-11 items-center text-sm text-sub underline">전에 올라온 고양이라면 같은 고양이로 묶기</button>
-        ))}
+          ) : (
+            <button type="button" onClick={() => setOpened(true)} className={quiet}>전에 올라온 고양이와 묶기</button>
+          )}
+        </fieldset>
+      )}
 
       <fieldset>
         <legend className="mb-2.5 font-bold">어떻게 생겼나요?</legend>
