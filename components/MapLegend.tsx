@@ -17,14 +17,17 @@ export default function MapLegend() {
   );
   return (
     <>
-      <button onClick={() => setOpen(!open)} aria-expanded={open} aria-label="지도 보는 법" className={`absolute right-3 top-[124px] z-[1001] flex size-11 items-center justify-center rounded-full border-[1.2px] border-ink text-lg font-bold ${open ? "bg-ink text-paper" : "bg-paper"}`}>
-        ?
+      {/* 지도를 가리지 않게 구석에 작게 둔다. 누르는 영역은 그림보다 넓다. */}
+      <button onClick={() => setOpen(!open)} aria-expanded={open} aria-label="지도 보는 법" className="absolute bottom-1 left-1 z-[1001] flex size-11 items-center justify-center">
+        <span className="flex size-7 items-center justify-center rounded-full border-[1.2px] border-ink bg-paper text-sm font-bold">?</span>
       </button>
+      {/* 카드 바깥의 지도를 눌러도 닫힌다. */}
+      {open && <div onClick={() => setOpen(false)} className="absolute inset-0 z-[1002]" />}
       {open && (
-        <div role="region" aria-label="지도 보는 법" className="absolute inset-x-3 bottom-3 z-[1002] max-h-[calc(100%-1.5rem)] overflow-y-auto rounded-[24px] border-[1.2px] border-ink bg-paper px-4 pb-1 pt-3">
-          <div className="flex items-center justify-between">
+        <div role="region" aria-label="지도 보는 법" className="absolute inset-x-3 bottom-3 z-[1003] max-h-[calc(100%-1.5rem)] overflow-y-auto rounded-[24px] border-[1.2px] border-ink bg-paper px-4 pb-1">
+          <div className="sticky top-0 flex items-center justify-between bg-paper pb-1 pt-3">
             <h2 className="font-bold">지도 보는 법</h2>
-            <button onClick={() => setOpen(false)} aria-label="닫기" className="-mr-2 flex size-11 items-center justify-center"><Icon name="close" /></button>
+            <button onClick={() => setOpen(false)} aria-label="닫기" className="flex size-11 items-center justify-center rounded-full bg-sand"><Icon name="close" /></button>
           </div>
           <ul>
             {row(<CatFace coat="치즈" className="size-10" />, "얼굴만", "건강해 보이거나 상태를 모르는 고양이예요. 얼굴 무늬는 외형이에요.")}
